@@ -16,7 +16,7 @@ pub enum Lang {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Msg(pub &'static str, pub &'static str);
 pub const EMPTY: Msg = Msg("", "");
-pub const AUTO_SYNC: Msg = Msg("Sinkron otomatis", "Auto-sync");
+pub const READING_STATE: Msg = Msg("Membaca status kamera", "Checking camera status");
 pub const NO_DECODER: Msg = Msg("Decoder tidak tersedia", "Decoder unavailable");
 pub const SIGN_BACK_IN: Msg = Msg("Masuk kembali", "Sign in again");
 
@@ -69,7 +69,7 @@ impl Lang {
         self.t("id-ID", "en-GB")
     }
     pub fn label(self) -> &'static str {
-        self.t("Bahasa Indonesia", "English (UK)")
+        self.t("Bahasa Indonesia", "English")
     }
     pub fn cameras(self, n: usize) -> String {
         match self {

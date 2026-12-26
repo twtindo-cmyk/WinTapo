@@ -1,4 +1,4 @@
-//! Talk-back: push microphone audio (G.711 µ-law 16 kHz) to the camera speaker.
+//! Talk-back: push microphone audio (G.711 A-law 8 kHz) to the camera speaker.
 //!
 //! Half-duplex: open a `streamType=2` relay, send a `talk` start request, read the camera's
 //! `session_id`, then stream audio parts tagged with it. Dropping the session stops talking.

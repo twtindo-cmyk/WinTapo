@@ -10,6 +10,7 @@ use std::{path::Path, time::Duration};
 
 enum Input {
     Click(Pos2, Modifiers),
+    Hover(Pos2),
     Key(Key),
     Idle,
 }
@@ -22,7 +23,7 @@ pub struct Run {
     failed: bool,
     closed: bool,
 }
-const LABELS: [&str; 36] = [
+const LABELS: [&str; 43] = [
     "login-id",
     "login-gb",
     "demo-gb",
@@ -58,6 +59,13 @@ const LABELS: [&str; 36] = [
     "hide-id",
     "show-id",
     "close-manage-id",
+    "hover-list-id",
+    "hover-grid-id",
+    "pin-on-id",
+    "pin-off-id",
+    "open-refresh-id",
+    "refresh-id",
+    "close-refresh-id",
     "exit-again-id",
 ];
 fn has_screenshot(out: &Path) -> bool {
@@ -89,6 +97,7 @@ impl Run {
         };
         match input {
             Input::Idle => (),
+            Input::Hover(pos) => raw.events.push(Event::PointerMoved(pos)),
             Input::Click(pos, modifiers) => {
                 // egui reads frame modifiers when the button is released.
                 raw.modifiers = modifiers;
@@ -185,7 +194,7 @@ impl Run {
         let success = ok
             && wanted == a.lang
             && match self.step {
-                0 | 1 | 16 | 17 | 18 | 35 => {
+                0 | 1 | 16 | 17 | 18 | 42 => {
                     let channel = if self.step == 17 {
                         tapo_core::Verification::Email
                     } else {
@@ -259,6 +268,21 @@ impl Run {
                         && (self.step != 13 || frames > self.frames)
                 }
                 14 => screen == "add" && fresh == 6,
+                35..=38 | 41 => {
+                    screen == "wall"
+                        && a.pinned == (self.step == 37)
+                        && fresh == 6
+                        && a.pool.live.iter().all(|j| !j.source.hd)
+                        && frames > self.frames
+                }
+                39 => screen == "settings" && fresh == 6,
+                40 => {
+                    screen == "settings"
+                        && fresh == 6
+                        && a.popup.is_some_and(|(notice, _)| {
+                            notice.render(a.lang) == "Daftar demo sudah terbaru."
+                        })
+                }
                 15 => {
                     screen == "player"
                         && selected == "demo-12"
@@ -303,11 +327,11 @@ impl Run {
                 let hero_w = (split - lpad * 2.).min(610.);
                 let lx = (split - hero_w) * 0.5;
                 let sw = (split - lx * 2. - 126.).clamp(240., 268.);
-                click(split - lx - sw * 0.22, (h * 0.065).clamp(24., 60.) + 17.)
+                click(split - lx - sw * 0.8, (h * 0.065).clamp(24., 60.) + 17.)
             }
             2 | 19 => click((w + split) * 0.5, cy + 170.),
-            3 => click(76., h - 30.),
-            4 => click(cx + 34., cy - 164.),
+            3 | 39 => click(76., h - 30.),
+            4 => click(cx + 142., cy - 164.),
             5 => click(cx + 188., cy + 225.),
             6 | 28 => click(100., 376.),
             7 | 13 => Input::Key(Key::L),
@@ -327,7 +351,7 @@ impl Run {
             12 => Input::Key(Key::ArrowRight),
             14 => click(side - 28., 230.),
             15 => click(cx, cy + 91.),
-            16 | 35 => click(side - 30., h - 31.),
+            16 | 42 => click(side - 30., h - 31.),
             20 | 23 => {
                 if let Some(c) = a.catalog.cameras.iter_mut().find(|c| c.id == "demo-3") {
                     c.online = Some(self.step == 23);
@@ -340,7 +364,11 @@ impl Run {
             30 => click(100., 94.),
             31 => click(side - 90., 230.),
             32 | 33 => click(cx + 196., cy - 111.),
-            34 => Input::Key(Key::Escape),
+            34 | 41 => Input::Key(Key::Escape),
+            35 => Input::Hover(pos2(100., 280.)),
+            36 => Input::Hover(pos2(side + wall_margin + 104., 210.)),
+            37 | 38 => click(w - wall_margin - 59., 45.),
+            40 => click(cx + 159., cy + 92.),
             17 | 18 => {
                 let cw = (w - split - 88.).clamp(300., 390.);
                 let right = (w + split + cw) * 0.5;

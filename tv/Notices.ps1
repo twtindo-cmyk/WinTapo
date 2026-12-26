@@ -5,7 +5,7 @@ $packages = @($meta.packages | Where-Object source | Sort-Object name,version)
 $generic = Join-Path (Split-Path ($packages | Where-Object name -eq 'serde' | Select-Object -First 1).manifest_path) 'LICENSE-APACHE'
 $texts = [Collections.Generic.List[string]]::new()
 $index = [Text.StringBuilder]::new()
-[void]$index.AppendLine('WinTapo TV - Rust dependencies. Numbers refer to the licence texts below.')
+[void]$index.AppendLine('WinTapo TV and Mobile - Rust dependencies. Numbers refer to the licence texts below.')
 foreach ($pkg in $packages) {
     $files = @(Get-ChildItem -LiteralPath (Split-Path $pkg.manifest_path) -File | Where-Object Name -Match '^(LICENSE|LICENCE|COPYING|NOTICE)' | Sort-Object Name)
     if (!$files.Count -and $pkg.license -match 'Apache-2.0') { $files = @(Get-Item -LiteralPath $generic) }

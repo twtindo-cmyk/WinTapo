@@ -1,4 +1,4 @@
-use crate::i18n::{Lang, Msg, Notice, AUTO_SYNC, EMPTY};
+use crate::i18n::{Lang, Msg, Notice, EMPTY, READING_STATE};
 use crate::{
     capture,
     catalog::{demo_cameras, Catalog},
@@ -25,27 +25,6 @@ mod layers;
 mod login;
 mod player;
 mod wall;
-
-fn sync_due(
-    elapsed: Duration,
-    regained_focus: bool,
-    offline_visible: impl FnOnce() -> bool,
-) -> bool {
-    elapsed >= Duration::from_secs(300)
-        || (regained_focus && elapsed >= Duration::from_secs(30))
-        || (elapsed >= Duration::from_secs(60) && offline_visible())
-}
-
-#[test]
-fn catalogue_sync_intervals() {
-    let at = |seconds, focus, offline| sync_due(Duration::from_secs(seconds), focus, || offline);
-    assert!(!at(29, true, true));
-    assert!(at(30, true, false));
-    assert!(!at(59, false, true));
-    assert!(at(60, false, true));
-    assert!(!at(299, false, false));
-    assert!(at(300, false, false));
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Layer {
@@ -95,11 +74,10 @@ pub struct App {
     minimized: bool,
     listen: bool,
     talk: Option<Talk>,
-    hold_blocked: bool,
     pub(crate) fullscreen: bool,
     pub(crate) panel: Panel,
     pub(crate) layer: Layer,
-    popup: Option<(Notice, Instant)>,
+    pub(crate) popup: Option<(Notice, Instant)>,
     popup_text: Option<(String, Instant)>,
     date: time::Date,
     clips: Option<Vec<Clip>>,
@@ -108,10 +86,7 @@ pub struct App {
     memory: crate::testkit::Usage,
     measured: Instant,
     now: time::OffsetDateTime,
-    last_poll: Instant,
-    auto_refresh: bool,
-    pinned: bool,
-    was_focused: bool,
+    pub(crate) pinned: bool,
     known_ptz: HashMap<String, bool>,
     probed_ptz: HashSet<String>,
     cam_privacy: HashMap<String, bool>,
@@ -182,7 +157,6 @@ impl App {
             minimized: false,
             listen: false,
             talk: None,
-            hold_blocked: false,
             fullscreen: false,
             panel: Panel::Controls,
             layer: Layer::None,
@@ -195,10 +169,7 @@ impl App {
             memory: Default::default(),
             measured: Instant::now() - Duration::from_secs(2),
             now,
-            last_poll: Instant::now(),
-            auto_refresh: true,
             pinned: false,
-            was_focused: true,
             known_ptz: Default::default(),
             probed_ptz: Default::default(),
             cam_privacy: Default::default(),
@@ -254,7 +225,6 @@ impl App {
                 Msg("Menyinkronkan", "Syncing cameras"),
             );
         }
-        self.last_poll = Instant::now();
     }
     fn apply_list(&mut self, mut cameras: Vec<Camera>) {
         for cam in &mut cameras {
@@ -268,7 +238,6 @@ impl App {
         if before != self.catalog.selected {
             self.reset_player();
         }
-        self.last_poll = Instant::now();
     }
     pub(crate) fn enter_demo(&mut self, n: usize) {
         self.work = None;
@@ -293,6 +262,14 @@ impl App {
     pub(crate) fn note_text(&mut self, msg: String) {
         self.popup = None;
         self.popup_text = Some((msg, Instant::now()));
+    }
+    fn current_notice(&self) -> Option<(String, f32)> {
+        if let Some((notice, _)) = self.popup {
+            return Some((notice.render(self.lang), 13.));
+        }
+        self.popup_text
+            .as_ref()
+            .map(|(text, _)| (text.clone(), 12.))
     }
     pub(crate) fn set_theme_mode(&mut self, ctx: &Context, mode: ThemeMode) {
         self.theme_mode = mode;
@@ -336,14 +313,6 @@ impl App {
             }
             self.tile_anim.clear();
         }
-    }
-    pub(crate) fn reset_camera_order(&mut self) {
-        self.catalog.reset_order(self.size);
-        if !self.demo && self.kit.is_none() {
-            let _ = prefs::save_order(&[]);
-        }
-        self.tile_anim.clear();
-        self.note(Msg("Urutan kamera dikembalikan.", "Camera order reset."));
     }
     pub(crate) fn take_screenshot(&mut self, c: &Camera) {
         let Some(frame) = self.pool.get(&c.id).and_then(|j| j.latest_frame()) else {
@@ -428,8 +397,8 @@ impl App {
     /// Both native names remain visible even when the current language is unfamiliar.
     fn language_switch(&mut self, ui: &Ui, r: Rect) {
         let w = r.width();
-        let split = (w - 3.) * 0.54;
-        for (i, lang) in [Lang::Id, Lang::EnGb].into_iter().enumerate() {
+        let split = (w - 3.) * 0.4;
+        for (i, lang) in [Lang::EnGb, Lang::Id].into_iter().enumerate() {
             let (left, width) = if i == 0 {
                 (0., split)
             } else {
@@ -504,7 +473,7 @@ impl App {
                 self.apply_list(cams);
                 if added > 0 {
                     self.note(Notice::New(added));
-                } else if self.busy_note != AUTO_SYNC {
+                } else {
                     self.note(Notice::Synced(n));
                 }
             }
@@ -570,9 +539,6 @@ impl App {
     }
     fn stop_audio(&mut self) {
         self.listen = false;
-        if self.talk.is_some() {
-            self.hold_blocked = true;
-        }
         self.talk = None;
     }
     fn reset_player(&mut self) {
@@ -821,30 +787,23 @@ impl eframe::App for App {
         if ctx.input(|i|i.events.iter().any(|e|matches!(e,egui::Event::Key{key:egui::Key::L,pressed:true,repeat:false,modifiers,..} if modifiers.ctrl&&!modifiers.alt&&!modifiers.shift))) {
             self.set_language(ctx,self.lang.other());
         }
-        let (focused, down, minimized) = ctx.input(|i| {
-            (
-                i.focused,
-                i.pointer.primary_down(),
-                i.viewport().minimized.unwrap_or(false),
-            )
-        });
-        let regained_focus = focused && !self.was_focused;
-        self.was_focused = focused;
+        let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
         self.minimized = minimized;
-        if down && (!focused || minimized || self.layer != Layer::None) {
-            self.hold_blocked = true;
-        }
-        if !down {
-            self.hold_blocked = false;
-        }
-        if !down
-            || self.minimized
-            || !focused
-            || self.layer != Layer::None
-            || self.pause
-            || self.playing.is_some()
-        {
+        if minimized {
             self.talk = None;
+        }
+        if self
+            .popup
+            .is_some_and(|(_, at)| at.elapsed().as_secs() >= 5)
+        {
+            self.popup = None;
+        }
+        if self
+            .popup_text
+            .as_ref()
+            .is_some_and(|(_, at)| at.elapsed().as_secs() >= 5)
+        {
+            self.popup_text = None;
         }
         self.pool.reap();
         self.process();
@@ -872,22 +831,6 @@ impl eframe::App for App {
         let signed = self.account.is_some() || self.demo;
         if signed {
             self.navigate(ctx);
-            if self.auto_refresh
-                && !self.demo
-                && self.work.is_none()
-                && !minimized
-                && sync_due(self.last_poll.elapsed(), regained_focus, || {
-                    self.catalog
-                        .visible(self.size)
-                        .iter()
-                        .any(|&i| self.catalog.cameras[i].online == Some(false))
-                })
-            {
-                self.last_poll = Instant::now();
-                if let Some(c) = self.account.clone() {
-                    self.send(ctx, Action::Refresh(c), AUTO_SYNC);
-                }
-            }
             if !self.demo && self.work.is_none() {
                 if let Some(ref id) = self.catalog.selected {
                     if let Some(cam) = self.catalog.cameras.iter().find(|c| &c.id == id) {
@@ -897,14 +840,18 @@ impl eframe::App for App {
                                 && self.probed_ptz.insert(cam.id.clone())
                             {
                                 if let Some(c) = self.account.clone() {
-                                    self.send(ctx, Action::ProbePtz(c, cam.id.clone()), AUTO_SYNC);
+                                    self.send(
+                                        ctx,
+                                        Action::ProbePtz(c, cam.id.clone()),
+                                        READING_STATE,
+                                    );
                                 }
                             } else if self.state_queried.insert(cam.id.clone()) {
                                 if let Some(c) = self.account.clone() {
                                     self.send(
                                         ctx,
                                         Action::QueryState(c, cam.id.clone()),
-                                        AUTO_SYNC,
+                                        READING_STATE,
                                     );
                                 }
                             }
@@ -955,28 +902,15 @@ impl eframe::App for App {
                 if self.layer != Layer::None {
                     self.overlay(ui, area);
                 }
-                if let Some((note, at)) = &self.popup {
-                    if at.elapsed().as_secs() < 5 {
-                        let note = note.render(self.lang);
+                // Settings has its own inline status space above the footer.
+                if self.layer != Layer::Options {
+                    if let Some((note, size)) = self.current_notice() {
                         let w = (note.chars().count() as f32 * 7.2 + 48.)
                             .clamp(240., area.width() - 42.);
                         let r = st::rect(area.center().x - w / 2., area.bottom() - 122., w, 40.);
                         st::fill(ui, r, 20., pal.primary_cont);
                         st::border(ui, r, 20., pal.primary);
-                        st::middle(ui, r.center(), note, 13., pal.on_primary_cont);
-                    } else {
-                        self.popup = None;
-                    }
-                } else if let Some((note, at)) = &self.popup_text {
-                    if at.elapsed().as_secs() < 5 {
-                        let w = (note.chars().count() as f32 * 7.0 + 48.)
-                            .clamp(240., area.width() - 42.);
-                        let r = st::rect(area.center().x - w / 2., area.bottom() - 122., w, 40.);
-                        st::fill(ui, r, 20., pal.primary_cont);
-                        st::border(ui, r, 20., pal.primary);
-                        st::middle(ui, r.center(), note.as_str(), 12.5, pal.on_primary_cont);
-                    } else {
-                        self.popup_text = None;
+                        st::middle(ui, r.center(), note, size, pal.on_primary_cont);
                     }
                 }
             });
@@ -1004,22 +938,23 @@ impl eframe::App for App {
                 pal.on_tert_cont,
             );
         }
-        if self
-            .talk
-            .as_ref()
-            .is_some_and(|t| self.catalog.selected.as_ref() != Some(&t.id))
-        {
-            self.talk = None;
-        }
-        if let Some(talk) = self.talk.as_mut() {
-            if let Err(info) = talk.tick() {
-                self.hold_blocked = true;
+        // Never let an active or pending microphone follow a different feed.
+        if let Some(talk) = &mut self.talk {
+            if self.pause
+                || self.minimized
+                || self.playing.is_some()
+                || self.layer != Layer::None
+                || self.catalog.selected.as_ref() != Some(&talk.id)
+                || !self
+                    .pool
+                    .get(&talk.id)
+                    .is_some_and(|job| job.read().fresh())
+            {
+                self.talk = None;
+            } else if let Err(info) = talk.tick() {
                 self.talk = None;
                 self.note(info);
             }
-        }
-        if self.pause || self.minimized || self.layer != Layer::None {
-            self.talk = None;
         }
         if self.pause || self.minimized {
             self.pool.reset(self.gl.as_deref());

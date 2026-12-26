@@ -7,11 +7,12 @@ View cameras away from home on an 8 GB Windows laptop, without a phone mirror or
 | Input or constraint | Implementation | Observable result |
 |---|---|---|
 | TP-Link ID and optional two-step verification | Cloud sign-in with regional endpoints, app or email verification | Catalogue or a localised error. No passwords in settings |
-| A changing camera list | Walk cloud pages, deduplicate device IDs, retain selection by ID | New cameras appear after sync, including a replacement with the same total count |
-| Limited memory | A latest-frame slot per visible camera, OpenH264 and GPU colour conversion | Off-page workers stop. Focus requests one stream |
+| A changing camera list | Load on sign-in or session restore and refresh on request. Deduplicate by device ID | **Settings → Camera list → Refresh** also detects replacements when the count stays the same |
+| Limited memory | One latest frame per visible camera, OpenH264 and GPU colour conversion | Off-page workers stop. Focus requests one stream |
+| Different video dimensions | Request SD in the grid and read frame dimensions from the decoder | The same request can produce 360p and 720p tiles. The live badge tooltip shows requested quality and received dimensions |
 | Slow or stale live video | Pace decoded frames against stream timestamps and repaint on delivery | [Field observations and reproducible demo checks](../test-results/Hasil-uji.md) |
 | Offline or shared devices | Sort offline tiles last and respect cloud permission errors | A device error does not automatically clear the account session |
-| MicroSD and talk | Stream clips through the relay. Release the talk session on button release or focus loss | Playback and transport were checked separately from audible output |
+| MicroSD and talk | Stream clips through the relay. One click connects Talk and another cancels or disconnects. Open the microphone only after the relay accepts the session | Minimise, leave the feed, start playback or lose live video to stop Talk. Verifying the connection alone does not test audible output |
 | Two languages | Keep identity and status separate from displayed text | Ctrl+L keeps the view, search and camera selection |
 
 ## Alternatives examined

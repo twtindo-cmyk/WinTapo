@@ -44,6 +44,21 @@ pub enum Phase {
     Error(Msg),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AudioIssue {
+    Output,
+    NoTrack,
+}
+fn audio_issue(output_present: bool, gap: Duration) -> Option<AudioIssue> {
+    if !output_present {
+        Some(AudioIssue::Output)
+    } else if gap >= Duration::from_secs(3) {
+        Some(AudioIssue::NoTrack)
+    } else {
+        None
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct Metrics {
     pub phase: Phase,
@@ -52,7 +67,7 @@ pub struct Metrics {
     pub last: Option<Instant>,
     sample: Option<(Instant, u64)>,
     decoded_fps: Option<f32>,
-    pub audio_error: bool,
+    pub audio_error: Option<AudioIssue>,
 }
 impl Default for Metrics {
     fn default() -> Self {
@@ -63,7 +78,7 @@ impl Default for Metrics {
             last: None,
             sample: None,
             decoded_fps: None,
-            audio_error: false,
+            audio_error: None,
         }
     }
 }
@@ -493,6 +508,7 @@ fn stream_once(cloud: &Cloud, s: &Source, f: &Inner) -> tapo_core::Result<()> {
     let mut speaker = None;
     let mut listening = false;
     let mut last_frame = Instant::now();
+    let mut last_audio = last_frame;
     let mut clock = PlaybackClock::default();
     let mut live = LiveClock::default();
     let mut any_video = false;
@@ -538,16 +554,25 @@ fn stream_once(cloud: &Cloud, s: &Source, f: &Inner) -> tapo_core::Result<()> {
         if hear != listening {
             listening = hear;
             speaker = if hear { Speaker::open() } else { None };
-            f.metrics.lock().unwrap().audio_error = hear && speaker.is_none();
+            last_audio = Instant::now();
+            f.metrics.lock().unwrap().audio_error = None;
+        }
+        if speaker.as_ref().is_some_and(Speaker::failed) {
+            speaker = None;
         }
         if let (Some(sp), Some(codec)) = (&speaker, demux.audio_codec) {
             if !out.audio.is_empty() {
+                last_audio = Instant::now();
                 let rate = match codec {
                     tapo_core::AudioCodec::Alaw => 8_000,
                     tapo_core::AudioCodec::Mulaw => 16_000,
                 };
                 sp.push_g711(codec, &out.audio, rate);
             }
+        }
+        if hear {
+            f.metrics.lock().unwrap().audio_error =
+                audio_issue(speaker.is_some(), last_audio.elapsed());
         }
     }
     if duration.is_some() && !f.stop.is_set() {
@@ -773,6 +798,13 @@ mod media_path {
     use super::*;
     use std::io::BufReader;
     use tapo_core::relay::Mp2tParts;
+    #[test]
+    fn missing_audio_and_device_loss_have_different_feedback() {
+        let gap = Duration::from_secs(3);
+        assert_eq!(audio_issue(false, gap), Some(AudioIssue::Output));
+        assert_eq!(audio_issue(true, gap), Some(AudioIssue::NoTrack));
+        assert_eq!(audio_issue(true, Duration::ZERO), None);
+    }
     // Exercise the actual chain between relay multipart parsing and the
     // OpenH264 decoder, including split packets and a final playback frame.
     fn packet(pid: u16, first: bool, cc: u8, payload: &[u8]) -> [u8; 188] {

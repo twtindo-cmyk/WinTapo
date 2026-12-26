@@ -4,6 +4,26 @@ use st::*;
 const DRAG_THRESHOLD: f32 = 6.;
 
 impl App {
+    pub(super) fn window_pin(&mut self, ui: &Ui, r: Rect, id: &str) {
+        let l = self.lang;
+        let pin = pin_button(ui, r, id, self.pinned);
+        if pin.clicked() {
+            self.toggle_pin(ui.ctx());
+            ui.ctx().request_repaint();
+        }
+        pin.on_hover_text(if self.pinned {
+            l.t(
+                "WinTapo disematkan di atas · Klik untuk melepas",
+                "Pinned above other windows · Click to unpin",
+            )
+        } else {
+            l.t(
+                "Sematkan WinTapo di atas jendela lain",
+                "Always on top · Keep WinTapo above other windows",
+            )
+        });
+    }
+
     pub(super) fn sidebar(&mut self, ui: &mut Ui, r: Rect) {
         let l = self.lang;
         let pal = p(ui);
@@ -105,30 +125,15 @@ impl App {
             }
             self.catalog.apply_filter(self.size);
         }
-        // Directly below search: Manage pill (with optional hidden count) + circular Add button.
-        let hidden_n = self
-            .catalog
-            .cameras
-            .len()
-            .saturating_sub(self.catalog.shown);
-        let manage_label = match (l, hidden_n) {
-            (Lang::Id, 0) => "Kelola".to_owned(),
-            (Lang::EnGb, 0) => "Manage".to_owned(),
-            (Lang::Id, n) => format!("Kelola  ·  {n}"),
-            (Lang::EnGb, n) => format!("Manage  ·  {n}"),
-        };
         if button(
             ui,
             rect(x + 12., y + 214., w - 62., 32.),
             "manage-cameras",
             "\u{e713}",
-            &manage_label,
-            if hidden_n > 0 { Soft } else { Neutral },
+            l.t("Kelola", "Manage"),
+            Soft,
         )
-        .on_hover_text(l.t(
-            "Sembunyikan, tampilkan, atau atur ulang urutan kamera",
-            "Hide, show, or reset camera order",
-        ))
+        .on_hover_text(l.t("Sembunyikan atau tampilkan kamera", "Hide or show cameras"))
         .clicked()
         {
             self.layer = Layer::Manage;
@@ -168,7 +173,7 @@ impl App {
                 pal.on_surf_var,
             );
         }
-        let can_drag = self.catalog.query.trim().is_empty() && self.catalog.cameras.len() > 1;
+        let can_drag = self.catalog.query.trim().is_empty() && indices.len() > 1;
         egui::ScrollArea::vertical()
             .id_salt("cameras")
             .auto_shrink([false, false])
@@ -235,13 +240,8 @@ impl App {
                         fill(ui, area, 12., pal.surf_med);
                     }
                     let cy = area.center().y;
-                    if can_drag {
-                        let grip_col = if is_drag_src || is_hover_target || a.hovered() {
-                            pal.primary
-                        } else {
-                            pal.outline
-                        };
-                        drag_grip(ui, area.left() + 10., cy, grip_col);
+                    if can_drag && (a.hovered() || is_hover_target) {
+                        drag_grip(ui, area.left() + 10., cy, pal.primary);
                     }
                     let ix = area.left() + if can_drag { 24. } else { 18. };
                     if checked {
@@ -282,16 +282,17 @@ impl App {
                             ui.close_menu();
                         }
                     });
+                    let hint = if can_drag {
+                        l.t(
+                            "Seret untuk tukar urutan · Ctrl+klik pilih beberapa",
+                            "Drag to swap order · Ctrl+click to multi-select",
+                        )
+                    } else {
+                        l.t("Ctrl+klik pilih beberapa", "Ctrl+click to multi-select")
+                    };
                     if self.drag_src.is_none()
-                        && a.on_hover_text(format!(
-                            "{}\n{}",
-                            self.catalog.name(c, l),
-                            l.t(
-                                "Seret untuk tukar urutan · Ctrl+klik pilih beberapa",
-                                "Drag to swap order · Ctrl+click to multi-select"
-                            )
-                        ))
-                        .clicked()
+                        && a.on_hover_text(format!("{}\n{hint}", self.catalog.name(c, l)))
+                            .clicked()
                     {
                         pick = Some((c.id.clone(), ui.input(|i| i.modifiers.ctrl)));
                     }
@@ -349,20 +350,13 @@ impl App {
         {
             self.layer = Layer::Options;
         }
-        if icon_button(
-            ui,
-            rect(r.right() - 48., b - 49., 36., 36.),
-            "sign-out",
-            "\u{e8ac}",
-            false,
-            Ghost,
-        )
-        .on_hover_text(if self.demo {
-            l.t("Keluar demo", "Exit demo")
-        } else {
-            l.t("Keluar dari akun", "Sign out")
-        })
-        .clicked()
+        if sign_out_button(ui, rect(r.right() - 48., b - 49., 36., 36.))
+            .on_hover_text(if self.demo {
+                l.t("Keluar demo", "Exit demo")
+            } else {
+                l.t("Keluar dari akun", "Sign out")
+            })
+            .clicked()
         {
             if self.demo {
                 self.logout(ui.ctx());
@@ -396,7 +390,7 @@ impl App {
             25.,
             pal.on_surface,
         );
-        if self.demo && !compact {
+        if self.demo && self.fullscreen {
             pill(
                 ui,
                 rect(x + 136., t + 4., 106., 22.),
@@ -411,11 +405,6 @@ impl App {
             .iter()
             .filter(|c| !self.catalog.is_hidden(&c.id) && self.is_cam_paused(&c.id))
             .count();
-        let hidden = self
-            .catalog
-            .cameras
-            .len()
-            .saturating_sub(self.catalog.shown);
         let dots = if self.pause { pal.warn } else { pal.primary };
         dot(ui, x + 4., t + 44., dots);
         let info = if self.pause {
@@ -429,79 +418,26 @@ impl App {
                 Lang::EnGb => format!("{playing} active  ·  {n} selected"),
             }
         } else {
-            let mut parts = vec![match l {
-                Lang::Id => format!("{playing} aktif"),
-                Lang::EnGb => format!("{playing} active"),
-            }];
-            if paused_shown > 0 {
-                parts.push(match l {
-                    Lang::Id => format!("{paused_shown} dijeda"),
-                    Lang::EnGb => format!("{paused_shown} paused"),
-                });
+            match (l, paused_shown) {
+                (Lang::Id, 0) => format!("{playing} aktif"),
+                (Lang::EnGb, 0) => format!("{playing} active"),
+                (Lang::Id, n) => format!("{playing} aktif  ·  {n} dijeda"),
+                (Lang::EnGb, n) => format!("{playing} active  ·  {n} paused"),
             }
-            if hidden > 0 {
-                parts.push(match l {
-                    Lang::Id => format!("{hidden} disembunyikan"),
-                    Lang::EnGb => format!("{hidden} hidden"),
-                });
-            } else if paused_shown == 0 {
-                parts.push(if self.demo {
-                    l.t("Demo offline", "Offline demo").to_owned()
-                } else {
-                    match l {
-                        Lang::Id => format!("{} kamera", self.catalog.shown),
-                        Lang::EnGb => l.cameras(self.catalog.shown),
-                    }
-                });
-            }
-            parts.join("  ·  ")
         };
         text(ui, x + 15., t + 43., info, 12.5, pal.on_surf_var);
         if !compact {
-            right(ui, end - 190., t + 13., hms(self.now), 16., pal.on_surface);
+            right(ui, end - 94., t + 13., hms(self.now), 16., pal.on_surface);
             right(
                 ui,
-                end - 190.,
+                end - 94.,
                 t + 36.,
                 l.date(self.now.date()),
                 11.5,
                 pal.on_surf_var,
             );
         }
-        let k = if self.work.is_some() {
-            Disabled
-        } else {
-            Neutral
-        };
-        if button(
-            ui,
-            rect(end - 172., t + 8., 88., 34.),
-            "refresh",
-            "\u{e72c}",
-            l.t("Sinkron", "Sync"),
-            k,
-        )
-        .on_hover_text(l.t(
-            "Ambil daftar terbaru dari Tapo",
-            "Refresh the camera list from Tapo",
-        ))
-        .clicked()
-        {
-            self.refresh(ui.ctx());
-        }
-        if icon_button(
-            ui,
-            rect(end - 76., t + 8., 34., 34.),
-            "pin",
-            "\u{e718}",
-            self.pinned,
-            if self.pinned { Soft } else { Neutral },
-        )
-        .on_hover_text(l.t("Selalu di atas", "Always on top"))
-        .clicked()
-        {
-            self.toggle_pin(ui.ctx());
-        }
+        self.window_pin(ui, rect(end - 76., t + 8., 34., 34.), "pin");
         if icon_button(
             ui,
             rect(end - 34., t + 8., 34., 34.),
@@ -626,21 +562,6 @@ impl App {
         {
             self.pause_toggle();
         }
-        if !self.catalog.order.is_empty() && w > 520. {
-            if button(
-                ui,
-                rect(end - 230., toolbar, 104., 34.),
-                "reset-order",
-                "",
-                l.t("Reset urutan", "Reset order"),
-                Outlined,
-            )
-            .clicked()
-            {
-                self.reset_camera_order();
-            }
-        }
-
         let region = rect(x, toolbar + 48., w, b - toolbar - 110.);
         let visible = self.catalog.visible(self.size);
         if visible.is_empty() {
@@ -760,7 +681,7 @@ impl App {
                     grid_drop_target = Some(c.id.clone());
                 }
                 let tile_hovered =
-                    self.drag_src.is_none() && ptr.is_some_and(|pt| tile.contains(pt));
+                    ui.is_enabled() && self.drag_src.is_none() && ui.rect_contains_pointer(tile);
 
                 let a = ui
                     .interact(tile, ui.id().with(("tile", &c.id)), Sense::click_and_drag())
@@ -822,16 +743,9 @@ impl App {
                 let mid = tile.bottom() - foot * 0.5;
                 let active_stream =
                     !cam_paused && self.pool.get(&c.id).is_some_and(|j| j.read().fresh());
-                drag_grip(
-                    ui,
-                    tile.left() + 12.,
-                    mid,
-                    if tile_hovered || is_drag_src {
-                        pal.primary
-                    } else {
-                        pal.outline
-                    },
-                );
+                if can_drag_grid && (tile_hovered || is_drop_tgt) {
+                    drag_grip(ui, tile.left() + 12., mid, pal.primary);
+                }
                 if cam_paused {
                     ui.painter().circle_stroke(
                         pos2(tile.left() + 24., mid),
@@ -1179,6 +1093,21 @@ impl App {
                 let boxr = rect(pic.right() - width - 10., pic.top() + 34., width, 21.);
                 fill(ui, boxr, 10.5, Color32::from_black_alpha(178));
                 middle(ui, boxr.center(), q, 10.5, DARK_PAL.on_surface);
+                if let Some(job) = job.filter(|_| !self.demo && self.playing.is_none()) {
+                    ui.interact(boxr, ui.id().with(("quality", &c.id)), Sense::hover())
+                        .on_hover_ui(|ui| {
+                            let tier = if job.source.hd { "HD" } else { "SD" };
+                            let (w, h) = m.dims;
+                            ui.label(match l {
+                                Lang::Id => format!("Diminta {tier} · Diterima {w} × {h}"),
+                                Lang::EnGb => format!("Requested {tier} · Received {w} × {h}"),
+                            });
+                            ui.label(l.t(
+                                "Resolusi tiap kamera bisa berbeda.",
+                                "Resolution can vary by camera.",
+                            ));
+                        });
+                }
             }
         } else {
             let (msg, icon, col) = if self.pause {

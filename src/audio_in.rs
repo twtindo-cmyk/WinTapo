@@ -2,12 +2,22 @@
 //! The cpal stream is held on the UI thread (it is `!Send`); audio bytes cross to the worker.
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use std::sync::mpsc::SyncSender;
-use std::sync::{Arc, Mutex};
+use cpal::{FromSample, SampleFormat, SizedSample};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    mpsc::SyncSender,
+    Arc,
+};
 
 /// Keeps the capture stream alive; dropping it stops the mic.
 pub struct Mic {
     _stream: cpal::Stream,
+    failed: Arc<AtomicBool>,
+}
+impl Mic {
+    pub fn failed(&self) -> bool {
+        self.failed.load(Ordering::Acquire)
+    }
 }
 
 struct Resampler {
@@ -40,42 +50,58 @@ pub fn start(tx: SyncSender<Vec<u8>>) -> Option<Mic> {
     if channels == 0 || !(8000..=384000).contains(&config.sample_rate().0) {
         return None;
     }
-    let state = Arc::new(Mutex::new(Resampler {
+    let state = Resampler {
         step: config.sample_rate().0 as f32 / 8_000.0,
         pos: 0.0,
         out: Vec::with_capacity(1024),
         tx,
-    }));
-    let err = |_| {};
-    let s = state.clone();
+    };
+    let cfg = config.config();
+    let failed = Arc::new(AtomicBool::new(false));
+    let err = failed.clone();
     let stream = match config.sample_format() {
-        cpal::SampleFormat::F32 => device.build_input_stream(
-            &config.into(),
-            move |data: &[f32], _: &_| {
-                let mut r = s.lock().unwrap();
-                for frame in data.chunks(channels) {
-                    r.push_mono(frame[0]);
-                }
-            },
-            err,
-            None,
-        ),
-        cpal::SampleFormat::I16 => device.build_input_stream(
-            &config.into(),
-            move |data: &[i16], _: &_| {
-                let mut r = s.lock().unwrap();
-                for frame in data.chunks(channels) {
-                    r.push_mono(frame[0] as f32 / 32768.0);
-                }
-            },
-            err,
-            None,
-        ),
-        _ => return None, // uncommon formats: skip rather than mis-decode
+        SampleFormat::F32 => capture::<f32>(&device, &cfg, state, err),
+        SampleFormat::I16 => capture::<i16>(&device, &cfg, state, err),
+        SampleFormat::I32 => capture::<i32>(&device, &cfg, state, err),
+        SampleFormat::I64 => capture::<i64>(&device, &cfg, state, err),
+        SampleFormat::U8 => capture::<u8>(&device, &cfg, state, err),
+        _ => return None,
     }
     .ok()?;
     stream.play().ok()?;
-    Some(Mic { _stream: stream })
+    Some(Mic {
+        _stream: stream,
+        failed,
+    })
+}
+
+fn mono<T: SizedSample>(frame: &[T]) -> f32
+where
+    f32: FromSample<T>,
+{
+    frame.iter().map(|s| s.to_sample::<f32>()).sum::<f32>() / frame.len() as f32
+}
+
+fn capture<T: SizedSample>(
+    device: &cpal::Device,
+    config: &cpal::StreamConfig,
+    mut state: Resampler,
+    failed: Arc<AtomicBool>,
+) -> Result<cpal::Stream, cpal::BuildStreamError>
+where
+    f32: FromSample<T>,
+{
+    let channels = config.channels as usize;
+    device.build_input_stream(
+        config,
+        move |data: &[T], _: &_| {
+            for frame in data.chunks_exact(channels) {
+                state.push_mono(mono(frame));
+            }
+        },
+        move |_| failed.store(true, Ordering::Release),
+        None,
+    )
 }
 
 /// Standard ITU-T G.711 A-law encoder (matches `alaw_to_linear` in `audio_out.rs`).
@@ -103,6 +129,13 @@ pub(crate) fn linear_to_alaw(sample: i16) -> u8 {
 mod tests {
     use super::linear_to_alaw;
 
+    #[test]
+    fn mixes_all_channels_and_converts_pcm() {
+        assert_eq!(super::mono(&[0_i32, 1 << 30]), 0.25);
+        assert_eq!(super::mono(&[128_u8]), 0.);
+        assert_eq!(super::mono(&[-16384_i16]), -0.5);
+        assert_eq!(super::mono(&[0.5_f32, -0.25]), 0.125);
+    }
     #[test]
     fn input_rate_and_bounded_backlog() {
         for rate in [8000, 16000, 48000] {

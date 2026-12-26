@@ -7,6 +7,7 @@ import javax.imageio.ImageIO;
 public final class Artwork {
     public static void main(String[] args) throws Exception {
         for(boolean wide:new boolean[]{false,true}) {
+            if(wide && args.length>1 && "mobile".equals(args[1])) continue;
             int w=wide?320:192,h=wide?180:192;
             BufferedImage image=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
             Graphics2D g=image.createGraphics();

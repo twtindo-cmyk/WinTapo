@@ -7,9 +7,12 @@ param(
     [switch] $Offline,
     [Alias('Setup')]
     [switch] $Package,
-    [string] $Toolchain = (Join-Path (Split-Path -Parent $PSScriptRoot) '.sorot-build')
+    [string] $Toolchain
 )
 $ErrorActionPreference = 'Stop'
+if (!$Toolchain) {
+    $Toolchain = Join-Path (Split-Path -Parent $PSScriptRoot) '.sorot-build'
+}
 $names = @('PATH','CARGO_HOME','CARGO_TARGET_DIR','CARGO_BUILD_JOBS','CC','CXX','AR','CXXFLAGS','WINTAPO_MINGW','SOROT_MINGW','CARGO_ENCODED_RUSTFLAGS')
 $old = @{}
 foreach ($name in $names) { $old[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }

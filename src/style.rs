@@ -331,15 +331,7 @@ fn kind_colors(pal: Palette, k: Kind, hover: bool) -> (Color32, Color32, Option<
     }
 }
 
-pub fn button_rad(
-    ui: &Ui,
-    r: Rect,
-    id: &str,
-    icon: &str,
-    label: &str,
-    k: Kind,
-    rad: f32,
-) -> Response {
+fn button_surface(ui: &Ui, r: Rect, id: &str, k: Kind, rad: f32) -> (Response, Color32) {
     let pal = p(ui);
     let response = if k == Kind::Disabled {
         ui.interact(r, ui.id().with(id), Sense::hover())
@@ -354,6 +346,19 @@ pub fn button_rad(
     if response.has_focus() {
         border_w(ui, r, rad, 1.5, pal.primary);
     }
+    (response, fg)
+}
+
+pub fn button_rad(
+    ui: &Ui,
+    r: Rect,
+    id: &str,
+    icon: &str,
+    label: &str,
+    k: Kind,
+    rad: f32,
+) -> Response {
+    let (response, fg) = button_surface(ui, r, id, k, rad);
     let icon_size = if label.is_empty() { 16. } else { 14. };
     let offset = if icon.is_empty() {
         0.
@@ -395,6 +400,65 @@ pub fn icon_button(ui: &Ui, r: Rect, id: &str, icon: &str, active: bool, k: Kind
         .animate_bool_responsive(ui.id().with(("morph", id)), active);
     let rad = (r.height() * 0.5) * (1. - t) + 10. * t;
     button_rad(ui, r, id, icon, "", k, rad)
+}
+
+/// An open door and an outward arrow, independent of the installed symbol font.
+pub fn sign_out_button(ui: &Ui, r: Rect) -> Response {
+    let (response, fg) = button_surface(ui, r, "sign-out", Kind::Outlined, r.height() * 0.5);
+    let stroke = Stroke::new(1.7_f32, fg);
+    let pt = |x, y| r.center() + vec2(x, y);
+    ui.painter().add(Shape::line(
+        vec![
+            pt(-1., -8.),
+            pt(-6., -8.),
+            pt(-7.5, -6.5),
+            pt(-7.5, 6.5),
+            pt(-6., 8.),
+            pt(-1., 8.),
+        ],
+        stroke,
+    ));
+    ui.painter().line_segment([pt(-2., 0.), pt(8., 0.)], stroke);
+    ui.painter().add(Shape::line(
+        vec![pt(3.5, -4.5), pt(8., 0.), pt(3.5, 4.5)],
+        stroke,
+    ));
+    response
+}
+
+/// Rotate the pin from pointing left to pointing down as the button locks in.
+pub fn pin_button(ui: &Ui, r: Rect, id: &str, pinned: bool) -> Response {
+    // Carry the rotation across the overview and the single-camera player.
+    let t = ui.ctx().animate_bool_with_time_and_easing(
+        Id::new("window-pin-rotation"),
+        pinned,
+        0.22,
+        emath::easing::cubic_in_out,
+    );
+    let kind = if pinned { Kind::Primary } else { Kind::Neutral };
+    let rad = r.height() * 0.5 * (1. - t) + 10. * t;
+    let (response, fg) = button_surface(ui, r, id, kind, rad);
+    let rotation = emath::Rot2::from_angle((1. - t) * std::f32::consts::FRAC_PI_2);
+    let pt = |x, y| r.center() + rotation * vec2(x, y);
+    let stroke = Stroke::new(1.6_f32, fg);
+    ui.painter()
+        .line_segment([pt(-4.8, -8.), pt(4.8, -8.)], stroke);
+    ui.painter().add(Shape::line(
+        vec![
+            pt(-3., -8.),
+            pt(-3., -1.5),
+            pt(-6., 1.),
+            pt(-6., 2.5),
+            pt(6., 2.5),
+            pt(6., 1.),
+            pt(3., -1.5),
+            pt(3., -8.),
+        ],
+        stroke,
+    ));
+    ui.painter()
+        .line_segment([pt(0., 2.5), pt(0., 8.5)], stroke);
+    response
 }
 
 /// M3 Expressive connected button segment: outer ends 16px, inner joins 5px, active morphs to pill.

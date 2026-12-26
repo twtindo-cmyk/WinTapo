@@ -1,5 +1,79 @@
 use super::*;
+use crate::stream::AudioIssue;
 use st::*;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TalkButton {
+    Unavailable,
+    Ready,
+    Connecting,
+    Active,
+}
+#[derive(Debug, PartialEq, Eq)]
+enum TalkAction {
+    Connect,
+    Disconnect,
+}
+
+impl TalkButton {
+    fn show(self, ui: &Ui, bounds: Rect, l: Lang) -> Option<TalkAction> {
+        let (label, hint, kind) = match self {
+            Self::Active => (
+                l.t("Mik aktif  \u{b7}  Stop", "Mic on  \u{b7}  Stop"),
+                l.t(
+                    "Klik untuk memutus mikrofon",
+                    "Click to disconnect the microphone",
+                ),
+                Danger,
+            ),
+            Self::Connecting => (
+                l.t("Menyambung\u{2026}", "Connecting\u{2026}"),
+                l.t("Klik untuk membatalkan", "Click to cancel the connection"),
+                Soft,
+            ),
+            Self::Ready => (
+                l.t("Bicara", "Talk"),
+                l.t(
+                    "Klik untuk menyambung. Klik lagi untuk berhenti.",
+                    "Click to connect. Click again to stop.",
+                ),
+                Primary,
+            ),
+            Self::Unavailable => (
+                l.t("Bicara", "Talk"),
+                l.t(
+                    "Bicara tersedia saat menonton kamera langsung.",
+                    "Talk is available during live viewing.",
+                ),
+                Disabled,
+            ),
+        };
+        let t = ui
+            .ctx()
+            .animate_bool_responsive(ui.id().with("mic-active"), self == Self::Active);
+        let click = button_rad(
+            ui,
+            bounds,
+            "mic",
+            if self == Self::Connecting {
+                "\u{e711}"
+            } else {
+                "\u{e720}"
+            },
+            label,
+            kind,
+            17. - 6. * t,
+        )
+        .on_hover_text(hint)
+        .clicked();
+        match (self, click) {
+            (Self::Ready, true) => Some(TalkAction::Connect),
+            (Self::Connecting | Self::Active, true) => Some(TalkAction::Disconnect),
+            _ => None,
+        }
+    }
+}
+
 impl App {
     fn command(&mut self, ctx: &Context, id: &str, cmd: Command) {
         if self.demo {
@@ -128,19 +202,7 @@ impl App {
             self.pause = false;
             self.pool.reset(self.gl.as_deref());
         }
-        if icon_button(
-            ui,
-            rect(end - 77., y, 36., 36.),
-            "pin-focus",
-            "\u{e718}",
-            self.pinned,
-            if self.pinned { Soft } else { Neutral },
-        )
-        .on_hover_text(l.t("Selalu di atas", "Always on top"))
-        .clicked()
-        {
-            self.toggle_pin(ui.ctx());
-        }
+        self.window_pin(ui, rect(end - 77., y, 36., 36.), "pin-focus");
         if icon_button(
             ui,
             rect(end - 36., y, 36., 36.),
@@ -176,6 +238,10 @@ impl App {
         let rec_elapsed = self.pool.get(&c.id).and_then(|j| j.recording_elapsed());
         let ready = m.fresh() && !self.pause && !self.demo;
         let can_talk = ready && self.playing.is_none();
+        let line_open = self.talk.is_some();
+        let listening = self.listen && !line_open;
+        let can_listen = listening || (ready && !line_open);
+        let audio_issue = if listening { m.audio_error } else { None };
 
         // Floating pill transport bar below video stage.
         let bar = rect(x, screen.bottom() + 12., player_w, 48.);
@@ -198,68 +264,69 @@ impl App {
             ui,
             rect(bar.left() + 48., cy, 104., 34.),
             "speaker",
-            if self.listen { "\u{e767}" } else { "\u{e74f}" },
-            if self.listen {
+            if listening { "\u{e767}" } else { "\u{e74f}" },
+            if listening {
                 l.t("Senyap", "Mute")
             } else {
                 l.t("Dengar", "Listen")
             },
-            if !ready {
+            if !can_listen {
                 Disabled
-            } else if self.listen {
+            } else if audio_issue.is_some() {
+                Danger
+            } else if listening {
                 Soft
             } else {
                 Neutral
             },
         )
-        .on_hover_text(l.t("Dengarkan audio kamera", "Listen to camera audio"))
+        .on_hover_text(if line_open {
+            l.t(
+                "Audio kamera dijeda saat bicara",
+                "Camera audio pauses while you talk",
+            )
+        } else if let Some(issue) = audio_issue {
+            match issue {
+                AudioIssue::Output => l.t(
+                    "Cek perangkat audio Windows, lalu klik Senyap dan Dengar lagi.",
+                    "Check the Windows output device, then click Mute and Listen again.",
+                ),
+                AudioIssue::NoTrack => l.t(
+                    "Belum ada audio yang bisa diputar dari kamera.",
+                    "No playable audio received from this camera.",
+                ),
+            }
+        } else if listening {
+            l.t("Senyapkan audio kamera", "Mute camera audio")
+        } else {
+            l.t("Dengarkan audio kamera", "Listen to camera audio")
+        })
         .clicked()
+            && can_listen
         {
             self.listen = !self.listen;
         }
-        let talking = self.talk.as_ref().is_some_and(|t| t.active());
-        let talk_label = if talking {
-            l.t("Sedang bicara", "Talking")
-        } else if self.talk.is_some() {
-            l.t("Menyambung…", "Connecting…")
-        } else {
-            l.t("Tahan bicara", "Hold to talk")
+        let mic_button = match self.talk.as_ref() {
+            Some(line) if line.active() => TalkButton::Active,
+            Some(_) => TalkButton::Connecting,
+            None if can_talk && !self.pause => TalkButton::Ready,
+            None => TalkButton::Unavailable,
         };
-        let talk_rect = rect(bar.left() + 158., cy, 148., 34.);
-        let talk = button_rad(
-            ui,
-            talk_rect,
-            "mic",
-            "\u{e720}",
-            talk_label,
-            if !can_talk {
-                Disabled
-            } else if talking {
-                Danger
-            } else {
-                Primary
-            },
-            if talking { 11. } else { 17. },
-        )
-        .on_hover_text(l.t(
-            "Tahan, tunggu indikator bicara, lalu ucapkan pesan. Lepas untuk berhenti.",
-            "Hold until the button says Talking, then speak. Release to stop.",
-        ));
-        let pressed = can_talk
-            && talk.is_pointer_button_down_on()
-            && talk.hovered()
-            && ui.input(|i| i.focused && i.pointer.primary_down())
-            && !self.hold_blocked
-            && self.layer == Layer::None;
-        if !pressed {
-            if self.talk.is_some() {
-                self.hold_blocked = true;
+        let mic_rect = rect(bar.left() + 158., cy, 148., 34.);
+        if let Some(action) = mic_button.show(ui, mic_rect, l) {
+            match action {
+                TalkAction::Disconnect => self.talk = None,
+                TalkAction::Connect if self.layer == Layer::None => {
+                    if let Some(cloud) = self.account.clone() {
+                        if let Some(job) = self.pool.get(&c.id) {
+                            job.listen(false);
+                        }
+                        self.talk = Some(Talk::begin(cloud, c.id.clone(), ui.ctx().clone()));
+                    }
+                }
+                _ => {}
             }
-            self.talk = None;
-        } else if self.talk.is_none() {
-            if let Some(cloud) = self.account.clone() {
-                self.talk = Some(Talk::begin(cloud, c.id.clone(), ui.ctx().clone()));
-            }
+            ui.ctx().request_repaint();
         }
 
         // Screenshot & Record buttons (also work in Demo for easy verification).
@@ -339,8 +406,12 @@ impl App {
         if player_w >= 540. {
             let info = if self.demo {
                 l.t("Demo tanpa audio", "Silent demo").to_string()
-            } else if m.audio_error {
-                l.t("Cek speaker", "Check speakers").to_string()
+            } else if let Some(issue) = audio_issue {
+                match issue {
+                    AudioIssue::Output => l.t("Cek speaker", "Check speakers"),
+                    AudioIssue::NoTrack => l.t("Tanpa audio", "No audio"),
+                }
+                .to_string()
             } else if let Some((start, _)) = self.playing {
                 format!("{} {}", l.t("Mulai", "From"), stamp(start))
             } else {
@@ -710,5 +781,60 @@ impl App {
                 pal.on_surf_var,
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{Event, Modifiers, PointerButton, RawInput};
+
+    // Exercise real egui clicks, with no camera session or microphone.
+    #[test]
+    fn click_to_talk_survives_mouse_release_and_cursor_exit() {
+        let ctx = Context::default();
+        st::setup(&ctx, true);
+        let pos = pos2(50., 30.);
+        let button = |pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        let frame = |state: TalkButton, events| {
+            let mut action = None;
+            let _ = ctx.run(
+                RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        action = state.show(ui, rect(16., 16., 148., 34.), Lang::EnGb);
+                    });
+                },
+            );
+            action
+        };
+        use TalkButton::*;
+        frame(Ready, vec![]);
+        assert_eq!(
+            frame(Ready, vec![Event::PointerMoved(pos), button(true)]),
+            None
+        );
+        assert_eq!(frame(Ready, vec![button(false)]), Some(TalkAction::Connect));
+        for state in [Connecting, Active] {
+            assert_eq!(frame(state, vec![Event::PointerGone]), None);
+            assert_eq!(frame(state, vec![]), None);
+            assert_eq!(
+                frame(
+                    state,
+                    vec![Event::PointerMoved(pos), button(true), button(false)]
+                ),
+                Some(TalkAction::Disconnect)
+            );
+        }
+        frame(Unavailable, vec![]);
+        assert_eq!(frame(Unavailable, vec![button(true), button(false)]), None);
     }
 }

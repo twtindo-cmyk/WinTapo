@@ -1,20 +1,23 @@
-## WinTapo v0.2.0 for Windows x64 (Portable only)
+## WinTapo v0.3.0 for Windows x64
 
-The redundant Windows Setup installer has been removed. WinTapo now ships in two clean editions: **Windows x64 Portable** (this release) and **Android TV** (`tv-v0.2.0`).
+Download **WinTapo-v0.3.0-Windows-x64-Portable.zip**, extract it and run **WinTapo.exe**. The Windows executable is unsigned. Run `Get-FileHash .\WinTapo-v0.3.0-Windows-x64-Portable.zip` in PowerShell and compare the result with **SHA256SUMS.txt**.
 
-- **WinTapo-v0.2.0-Windows-x64-Portable.zip** — extract and run `WinTapo.exe` with no installation required.
-- **SHA256SUMS.txt** — SHA-256 checksum for verifying the archive.
+### Talk and Listen
 
-### Highlights
+- Click **Talk** once and wait for **Mic on · Stop** before speaking. Releasing the mouse or moving the pointer away no longer cancels the connection.
+- Click the same button to cancel a pending connection or stop an active microphone. Switching to a different app can leave Talk open. Minimise WinTapo, leave the live view or click **Stop** to disconnect.
+- **Listen** plays supported camera audio. It pauses while Talk is open. The audio controls now accept more Windows device formats. **Check speakers** identifies an output device problem. **No audio** means the camera stream has provided no playable audio for three seconds.
 
-- **Material 3 Expressive UI** with **System** (auto-follows Windows light/dark), **Dark** and **Light** themes.
-- **Decluttered layout**: removed `CLOUD` / `Tapo Cloud` badges, redundant `Cameras` heading and `SD · Low memory` text.
-- **Expandable grid layout button**: click `3×2` (or current size) to animate out `1×1`, `2×2`, `3×2` and `3×3` pills.
-- **Top-right live badge**: `LIVE` / `DEMO` / `REC MM:SS` stacked above resolution and FPS so camera top-left timestamps remain clear.
-- **Drag-to-swap order** on both the main grid tiles and sidebar camera list (stored locally as SHA-256 digests with **Reset order**).
-- **Hover-to-pause** per camera tile with **Settings → Remember paused cameras**.
-- **Screenshot (PNG) & MP4 stream recording** saved directly to your **Desktop**.
-- **M3 switches** for Privacy mode (confirms before turning on), Status LED and Manage cameras.
-- **English (UK)** default with **Bahasa Indonesia** toggle (`Ctrl+L` or Settings).
+### Camera grid and settings
 
-The executable is unsigned. Verify with `Get-FileHash .\WinTapo-v0.2.0-Windows-x64-Portable.zip` against `SHA256SUMS.txt`. This independent client uses an unofficial cloud interface. Public screenshots use generated demo footage only.
+- The animated pin points down when WinTapo stays above other windows. Click again to unpin.
+- Hover over a tile or sidebar row to see the drag handle. Swap positions by dragging one camera onto another. The hidden count now appears inside **Manage**. The overview no longer shows **Sync** or **Reset order**.
+- After pairing a new camera in Tapo, use **Settings → Camera list → Refresh**. The list loads at sign-in or session restore, with no timer or reload on window focus.
+- Hover over a live resolution badge to compare the requested stream with the frame dimensions received. Different cameras can deliver 360p or 720p for the same SD request.
+- Settings shows **English** on the left, **Bahasa Indonesia** on the right and **ganTech** beside the version. The door-and-arrow icon beside Settings signs you out.
+
+### Android downloads
+
+Choose [WinTapo Mobile for ARM64 phones](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.3.0) for touch controls or [WinTapo TV](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.3.0) for a remote. The phone package `com.gantech.wintapo.mobile` installs alongside Tapo. Talk is a Windows feature.
+
+WinTapo is an independent viewer that uses an unofficial cloud interface. The bundled user guide is available in English and Bahasa Indonesia.

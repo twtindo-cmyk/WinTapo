@@ -29,24 +29,28 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import static io.wintapo.tv.Screen.*;
 
-public final class MainActivity extends Activity {
+// PhoneActivity shares login, camera selection, playback and capture with the TV.
+public class MainActivity extends Activity {
     static { System.loadLibrary("wintapo_tv"); }
     private static native String request(int op,String arg,String secret);
     private static native long selectStream(int active);
-    private static native int watch(long stream,String id,String model,VideoSink sink);
+    private static native int watch(long stream,String id,String model,VideoSink sink,boolean hd);
+    private static native void listen(long stream);
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static final ExecutorService ioWorker=Executors.newSingleThreadExecutor();
     // Dark Material 3 Expressive 10-foot palette.
-    private static final int BG=0xff0e1413,SURF_LOW=0xff141c1a,SURF_MED=0xff1b2322,SURF_HIGH=0xff26312f;
-    private static final int OUTLINE=0xff3d4a47,FG=0xffe6efec,MUTED=0xff9fb2ac;
-    private static final int MINT=0xff63dfb7,MINT_CONT=0xff06523f,ON_MINT_CONT=0xff96f7d2;
+    protected static final int BG=0xff0e1413,SURF_LOW=0xff141c1a,SURF_MED=0xff1b2322,SURF_HIGH=0xff26312f;
+    protected static final int OUTLINE=0xff3d4a47,FG=0xffe6efec,MUTED=0xff9fb2ac;
+    protected static final int MINT=0xff63dfb7,MINT_CONT=0xff06523f,ON_MINT_CONT=0xff96f7d2;
     private static final int ERR_CONT=0xff8c1d18,ON_ERR_CONT=0xffffdad6,WARN=0xffffc57b;
-    private static final int FORM=0,CODE=1,LIST=2,VIDEO=3,WAIT=4;
-    private int screen,channel;
-    private boolean id,remember,emailMode=true,foreground,offlineDemo,paused,osdVisible,playingReady;
-    private long ticket,lastSync;
-    private final Runnable autoSync=this::syncIfDue;
+    private Screen screen=WAIT;
+    private int channel;
+    private boolean id,remember,emailMode=true,foreground;
+    protected boolean offlineDemo,paused,osdVisible,playingReady,hd;
+    private long ticket;
+    private int frameHeight;
     private final Runnable hideOsd=this::dismissOsd;
     private final Runnable recTick=this::updateStatusBadge;
     private final Handler ui=new Handler(Looper.getMainLooper());
@@ -56,12 +60,18 @@ public final class MainActivity extends Activity {
     private Vault vault;
     private JSONArray cameras=new JSONArray();
     private VideoSink sink;
-    private SurfaceView video;
-    private LinearLayout badgeStack,osdBar;
-    private TextView statusBadge,titleBadge,stateCard,pauseBtn,recordBtn,prevBtn,nextBtn;
+    protected SurfaceView video;
+    protected LinearLayout badgeStack,osdBar;
+    protected TextView statusBadge,titleBadge,stateCard,pauseBtn,recordBtn,prevBtn,nextBtn;
     private String lastEmail="",currentTitle="";
-    private String t(String en,String ind) { return id?ind:en; }
-    private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density*v); }
+    protected String t(String en,String ind) { return id?ind:en; }
+    protected int dp(int v) { return Math.round(getResources().getDisplayMetrics().density*v); }
+    protected boolean phone() { return false; }
+    protected void display(View root,boolean detail) { setContentView(root); }
+    protected void onPicture(int width,int height) {}
+    protected void onSound(byte[] data,boolean mulaw) {}
+    protected void stopSound() {}
+    protected void listenToCamera(boolean on) { listen(on && playingReady?ticket:0); }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -70,7 +80,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("options",MODE_PRIVATE);
         id=prefs.getBoolean("id",false);
         vault=new Vault(this);
-        cleanupTempRecords();
+        ioWorker.execute(this::cleanupTempRecords);
         operation(4,"","");
     }
 
@@ -88,21 +98,22 @@ public final class MainActivity extends Activity {
         return copyHandler;
     }
 
-    private LinearLayout box(boolean row) {
+    protected LinearLayout box(boolean row) {
         LinearLayout l=new LinearLayout(this);
         l.setOrientation(row?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
         l.setGravity(row?Gravity.CENTER_VERTICAL:Gravity.CENTER_HORIZONTAL);
         return l;
     }
-    private LinearLayout page(int mode) {
+    private LinearLayout page(Screen mode) {
         screen=mode;
         LinearLayout l=box(false);
         l.setBackgroundColor(BG);
-        l.setPadding(dp(44),dp(24),dp(44),dp(24));
-        setContentView(l);
+        int side=dp(phone()?12:44),vert=dp(phone()?10:24);
+        l.setPadding(side,vert,side,vert);
+        display(l,screen.parent(offlineDemo)!=null);
         return l;
     }
-    private TextView text(String label,int size,int colour) {
+    protected TextView text(String label,int size,int colour) {
         TextView v=new TextView(this);
         v.setText(label);
         v.setTextSize(size);
@@ -111,16 +122,16 @@ public final class MainActivity extends Activity {
         v.setPadding(dp(10),dp(4),dp(10),dp(4));
         return v;
     }
-    private GradientDrawable pillBg(int colour,int radiusDp,int strokeColour,int strokeDp) {
+    protected GradientDrawable pillBg(int colour,int radiusDp,int strokeColour,int strokeDp) {
         GradientDrawable d=new GradientDrawable();
         d.setColor(colour);
         d.setCornerRadius(dp(radiusDp));
         if(strokeDp>0) d.setStroke(dp(strokeDp),strokeColour);
         return d;
     }
-    private TextView pillButton(String label,boolean accent,View.OnClickListener handler) {
+    protected TextView pillButton(String label,boolean accent,View.OnClickListener handler) {
         TextView b=text(label,15,accent?ON_MINT_CONT:FG);
-        b.setMinHeight(dp(44));
+        b.setMinHeight(dp(phone()?48:44));
         b.setMinWidth(dp(86));
         b.setPadding(dp(18),dp(8),dp(18),dp(8));
         b.setGravity(Gravity.CENTER);
@@ -131,6 +142,11 @@ public final class MainActivity extends Activity {
         int baseFg=accent?ON_MINT_CONT:FG;
         b.setBackground(pillBg(baseBg,22,accent?MINT_CONT:OUTLINE,1));
         b.setOnClickListener(handler);
+        if(phone()) {
+            b.setForeground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x40ffffff),null,pillBg(Color.WHITE,24,0,0)));
+            return b;
+        }
         b.setOnFocusChangeListener((v,f)->{
             boolean activeRec=Boolean.TRUE.equals(v.getTag());
             int bg=activeRec?(f?0xffb3261e:ERR_CONT):(f?MINT_CONT:baseBg);
@@ -157,7 +173,7 @@ public final class MainActivity extends Activity {
         l.addView(v,p);
     }
     private TextView logo() {
-        TextView v=text("WinTapo TV",25,MINT);
+        TextView v=text(phone()?"WinTapo":"WinTapo TV",25,MINT);
         v.setTypeface(Typeface.DEFAULT_BOLD);
         return v;
     }
@@ -166,31 +182,6 @@ public final class MainActivity extends Activity {
         prefs.edit().putBoolean("id",id).apply();
         if(screen==LIST) catalogue("");
         else form(screen==CODE,"");
-    }
-    private void scheduleSync() {
-        ui.removeCallbacks(autoSync);
-        if(foreground && screen==LIST)
-            ui.postDelayed(autoSync,Math.max(0,300000L-(SystemClock.elapsedRealtime()-lastSync)));
-    }
-    private void syncIfDue() {
-        if(!foreground || screen!=LIST)return;
-        final long started=SystemClock.elapsedRealtime();
-        lastSync=started;
-        worker.execute(()->{
-            JSONArray updated=null;
-            try {
-                JSONObject result=new JSONObject(request(5,"",""));
-                updated=result.optJSONArray("cameras");
-            } catch(Exception ignored) {}
-            final JSONArray rows=updated;
-            post(()->{
-                if(screen!=LIST || lastSync!=started)return;
-                if(rows!=null && !rows.toString().equals(cameras.toString())) {
-                    updateCameras(rows);
-                    catalogue("");
-                } else scheduleSync();
-            });
-        });
     }
     private void updateCameras(JSONArray rows) {
         JSONObject old=cameras.optJSONObject(channel);
@@ -203,7 +194,6 @@ public final class MainActivity extends Activity {
             }
         }
         cameras=rows;
-        lastSync=SystemClock.elapsedRealtime();
     }
     private EditText field(String hint,int type) {
         EditText e=new EditText(this);
@@ -225,12 +215,13 @@ public final class MainActivity extends Activity {
         LinearLayout p=page(code?CODE:FORM);
         LinearLayout head=box(true);
         add(head,logo(),0,-2,1);
-        add(head,pillButton(t("Bahasa Indonesia","English (UK)"),false,v->language()),-2,-2,0);
+        add(head,pillButton(t(phone()?"Indonesia":"Bahasa Indonesia","English"),false,v->language()),-2,-2,0);
         add(p,head,-1,-2,0);
         ScrollView scroll=new ScrollView(this);
-        add(p,scroll,dp(500),0,1);
+        add(p,scroll,phone()?-1:dp(500),0,1);
         LinearLayout form=box(false);
-        form.setPadding(dp(24),dp(20),dp(24),dp(20));
+        int pad=dp(phone()?12:24);
+        form.setPadding(pad,dp(20),pad,dp(20));
         form.setBackground(pillBg(SURF_LOW,24,OUTLINE,1));
         scroll.addView(form);
         String title=code?(emailMode?t("Check your email","Periksa email"):t("Check the Tapo app","Periksa aplikasi Tapo")):t("Sign in with TP-Link ID","Masuk dengan TP-Link ID");
@@ -246,18 +237,19 @@ public final class MainActivity extends Activity {
                 InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         add(form,secret,-1,dp(50),0);
         if(!code) {
-            LinearLayout choice=box(true);
+            LinearLayout choice=box(!phone());
             TextView mode=pillButton("",false,null);
             Runnable label=()->mode.setText(emailMode?"2FA  ·  Email":t("2FA  ·  Tapo app","2FA  ·  Aplikasi Tapo"));
             label.run();
             mode.setOnClickListener(v->{ emailMode=!emailMode; label.run(); });
-            add(choice,mode,0,-2,1);
+            add(choice,mode,phone()?-1:0,-2,phone()?0:1);
             CheckBox save=new CheckBox(this);
             save.setText(t("Stay signed in","Ingat sesi"));
             save.setTextColor(FG);
             save.setChecked(remember);
             save.setOnCheckedChangeListener((v,on)->remember=on);
-            add(choice,save,0,-2,1);
+            if(phone()) save.setMinHeight(dp(48));
+            add(choice,save,phone()?-1:0,-2,phone()?0:1);
             add(form,choice,-1,-2,0);
         }
         TextView submit=pillButton(code?t("Verify","Verifikasi"):t("Sign in","Masuk"),true,v->{
@@ -271,20 +263,26 @@ public final class MainActivity extends Activity {
             operation(code?3:(emailMode?1:2),lastEmail,s);
         });
         add(form,submit,-1,-2,0);
+        if(phone()) {
+            secret.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+            secret.setOnEditorActionListener((v,action,event)->{
+                if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+                submit.performClick();
+                return true;
+            });
+        }
         add(form,pillButton(code?t("Back","Kembali"):t("Try offline demo","Coba demo offline"),false,v->{
             if(code) form(false,""); else showVideo(true);
         }),-1,-2,0);
-        if(code) secret.requestFocus(); else email.requestFocus();
+        if(!phone()) { if(code) secret.requestFocus(); else email.requestFocus(); }
     }
 
     private void operation(int op,String arg,String secret) {
-        ui.removeCallbacks(autoSync);
         LinearLayout p=page(WAIT);
         p.setGravity(Gravity.CENTER);
         p.addView(logo());
         p.addView(text(t("Please wait…","Mohon tunggu…"),17,MUTED));
         final boolean persist=remember;
-        if(op==5) lastSync=SystemClock.elapsedRealtime();
         worker.execute(()->{
             try {
                 String s=op==4?vault.load():secret;
@@ -311,7 +309,7 @@ public final class MainActivity extends Activity {
                 final String note=warning;
                 post(()->{ lastEmail=""; updateCameras(rows); catalogue(note); });
             } catch(Exception ex) {
-                post(()->form(false,t("Session storage unavailable. Check TV settings.","Sesi tidak tersedia. Periksa setelan TV.")));
+                post(()->form(false,t("Session storage unavailable. Check device settings.","Sesi tidak tersedia. Periksa setelan perangkat.")));
             }
         });
     }
@@ -319,31 +317,40 @@ public final class MainActivity extends Activity {
         ui.post(()->{if(!isFinishing()&&!isDestroyed()) r.run();});
     }
 
+    private void settings() {
+        String[] options={t("Refresh camera list","Segarkan daftar kamera"),t("Bahasa Indonesia","English"),t("Sign out","Keluar")};
+        new AlertDialog.Builder(this).setTitle(t("Settings","Setelan")+"  ·  ganTech")
+            .setItems(options,(dialog,which)->{
+                if(which==0) operation(5,"","");
+                else if(which==1) language();
+                else new AlertDialog.Builder(this)
+                    .setMessage(t("Remove the saved session on this device?","Hapus sesi tersimpan di perangkat ini?"))
+                    .setNegativeButton(t("Cancel","Batal"),null)
+                    .setPositiveButton(t("Sign out","Keluar"),(d,x)->{cameras=new JSONArray();remember=false;channel=0;operation(0,"","");}).show();
+            }).setNegativeButton(t("Done","Selesai"),null).show();
+    }
+
     private void catalogue(String note) {
         stopVideo();
         LinearLayout p=page(LIST);
-        scheduleSync();
         LinearLayout top=box(true);
         add(top,logo(),0,-2,1);
-        TextView sync=pillButton(t("Sync","Sinkron"),false,v->operation(5,"",""));
-        add(top,sync,-2,-2,0);
-        add(top,pillButton(t("Bahasa Indonesia","English (UK)"),false,v->language()),-2,-2,0);
-        add(top,pillButton(t("Sign out","Keluar"),false,v->new AlertDialog.Builder(this)
-            .setMessage(t("Remove this TV's saved session?","Hapus sesi tersimpan di TV ini?"))
-            .setNegativeButton(t("Cancel","Batal"),null)
-            .setPositiveButton(t("Sign out","Keluar"),(d,x)->{cameras=new JSONArray();remember=false;channel=0;operation(0,"","");}).show()),-2,-2,0);
+        TextView options=pillButton(t("Settings","Setelan"),false,v->settings());
+        add(top,options,-2,-2,0);
         add(p,top,-1,-2,0);
-        String hint=note.isEmpty()?t("Select a camera with OK  ·  One SD feed at a time (1 GB RAM mode)","Pilih kamera dengan OK  ·  Satu video SD aktif (mode RAM 1 GB)"):note;
+        String hint=note.isEmpty()?(phone()?t("Cameras","Kamera")+"  ·  "+cameras.length():
+            t("Select a camera with OK  ·  One SD feed at a time (1 GB RAM mode)","Pilih kamera dengan OK  ·  Satu video SD aktif (mode RAM 1 GB)")):note;
         TextView sub=text(hint,14,note.isEmpty()?MUTED:WARN);
         add(p,sub,-1,-2,0);
         if(cameras.length()==0) {
-            p.addView(text(t("Pair a camera in Tapo, then choose Sync.","Tambahkan kamera di Tapo, lalu pilih Sinkron."),18,FG));
-            sync.requestFocus();
+            p.addView(text(t("Pair a camera in Tapo, then refresh the list in Settings.","Tambahkan kamera di Tapo, lalu segarkan daftar di Setelan."),18,FG));
+            options.requestFocus();
             return;
         }
         channel=Math.min(channel,cameras.length()-1);
         GridView grid=new GridView(this);
-        grid.setNumColumns(3);
+        grid.setNumColumns(phone()?GridView.AUTO_FIT:3);
+        if(phone()) grid.setColumnWidth(dp(250));
         grid.setHorizontalSpacing(dp(14));
         grid.setVerticalSpacing(dp(14));
         grid.setPadding(dp(4),dp(12),dp(4),dp(12));
@@ -365,7 +372,7 @@ public final class MainActivity extends Activity {
                     card.setMinimumHeight(dp(116));
                     TextView name=text("",18,FG);
                     name.setTypeface(Typeface.DEFAULT_BOLD);
-                    name.setMaxLines(2);
+                    name.setLines(phone()?1:2);
                     name.setEllipsize(TextUtils.TruncateAt.END);
                     name.setPadding(0,0,0,dp(4));
                     TextView meta=text("",13,MUTED);
@@ -413,12 +420,17 @@ public final class MainActivity extends Activity {
         });
         add(p,grid,-1,0,1);
         int selected=channel;
-        grid.requestFocus();
+        if(!phone()) grid.requestFocus();
         grid.setSelection(selected);
     }
 
     private void styleCard(View card,boolean focused) {
         card.setBackground(pillBg(focused?MINT_CONT:SURF_MED,18,focused?MINT:OUTLINE,focused?3:1));
+        if(phone()) {
+            card.setForeground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x4063dfb7),null,pillBg(Color.WHITE,18,0,0)));
+            return;
+        }
         if(card instanceof LinearLayout) {
             LinearLayout l=(LinearLayout)card;
             if(l.getChildCount()>=2) {
@@ -430,8 +442,8 @@ public final class MainActivity extends Activity {
     }
 
     private void showVideo(boolean demo) {
-        ui.removeCallbacks(autoSync);
         offlineDemo=demo;
+        hd=false;
         paused=false;
         playingReady=false;
         osdVisible=false;
@@ -439,7 +451,7 @@ public final class MainActivity extends Activity {
         FrameLayout frame=new FrameLayout(this);
         frame.setBackgroundColor(Color.BLACK);
         video=new SurfaceView(this);
-        frame.addView(video,new FrameLayout.LayoutParams(-1,-1));
+        frame.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
 
         // Top-right stacked pills keep the camera's top-left date/time OSD unobstructed.
         badgeStack=box(false);
@@ -448,6 +460,9 @@ public final class MainActivity extends Activity {
         statusBadge.setTypeface(Typeface.DEFAULT_BOLD);
         statusBadge.setPadding(dp(12),dp(5),dp(12),dp(5));
         titleBadge=text("",12,FG);
+        titleBadge.setSingleLine(true);
+        titleBadge.setEllipsize(TextUtils.TruncateAt.END);
+        titleBadge.setMaxWidth(dp(phone()?210:360));
         titleBadge.setPadding(dp(11),dp(4),dp(11),dp(4));
         titleBadge.setBackground(pillBg(0xb80e1413,12,0x33ffffff,1));
         badgeStack.addView(statusBadge);
@@ -455,7 +470,7 @@ public final class MainActivity extends Activity {
         tp.topMargin=dp(5);
         badgeStack.addView(titleBadge,tp);
         FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
-        bp.setMargins(0,dp(18),dp(22),0);
+        bp.setMargins(0,dp(phone()?10:18),dp(phone()?12:22),0);
         frame.addView(badgeStack,bp);
 
         // Fullscreen state scrim for connecting / paused / interrupted.
@@ -464,7 +479,7 @@ public final class MainActivity extends Activity {
         stateCard.setBackgroundColor(0xe60e1413);
         frame.addView(stateCard,new FrameLayout.LayoutParams(-1,-1));
 
-        // Bottom floating M3 Expressive OSD bar toggled with OK on the remote.
+        // The transport actions are shared, the layout follows the input device.
         osdBar=box(true);
         osdBar.setPadding(dp(12),dp(10),dp(12),dp(10));
         osdBar.setBackground(pillBg(0xe6141c1a,28,OUTLINE,1));
@@ -473,26 +488,43 @@ public final class MainActivity extends Activity {
         TextView shotBtn=pillButton(t("Screenshot","Tangkapan"),false,v->takeScreenshot());
         recordBtn=pillButton(t("● Record","● Rekam"),false,v->toggleRecord());
         nextBtn=pillButton(t("Next ▶","Lanjut ▶"),false,v->stepCamera(1));
-        TextView backBtn=pillButton(t("Back","Kembali"),false,v->exitVideo());
-        for(TextView btn:new TextView[]{prevBtn,pauseBtn,shotBtn,recordBtn,nextBtn,backBtn}) {
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
-            lp.setMargins(dp(4),0,dp(4),0);
-            osdBar.addView(btn,lp);
-        }
+        TextView backBtn=pillButton(t("Back","Kembali"),false,v->backToParent());
+        addControls(frame,shotBtn,backBtn);
         boolean multi=!offlineDemo && cameras.length()>1;
         prevBtn.setVisibility(multi?View.VISIBLE:View.GONE);
         nextBtn.setVisibility(multi?View.VISIBLE:View.GONE);
         osdBar.setVisibility(View.GONE);
-        FrameLayout.LayoutParams op=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        op.bottomMargin=dp(24);
-        frame.addView(osdBar,op);
-
         video.getHolder().addCallback(new SurfaceHolder.Callback(){
             public void surfaceCreated(SurfaceHolder h){if(video!=null && video.getHolder()==h && !paused) startVideo();}
             public void surfaceChanged(SurfaceHolder h,int f,int w,int height){}
             public void surfaceDestroyed(SurfaceHolder h){if(video!=null && video.getHolder()==h) { finalizeRecording(); cancel(); }}
         });
-        setContentView(frame);
+        display(frame,screen.parent(offlineDemo)!=null);
+    }
+
+    protected void addControls(FrameLayout frame,TextView shotBtn,TextView backBtn) {
+        for(TextView btn:new TextView[]{prevBtn,pauseBtn,shotBtn,recordBtn,nextBtn,backBtn}) {
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
+            lp.setMargins(dp(4),0,dp(4),0);
+            osdBar.addView(btn,lp);
+        }
+        FrameLayout.LayoutParams op=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        op.bottomMargin=dp(24);
+        frame.addView(osdBar,op);
+    }
+
+    protected void tapVideo() {
+        if(screen!=VIDEO) return;
+        if(paused) togglePause();
+        else if(sink==null) startVideo();
+        else if(osdVisible) dismissOsd();
+        else showOsd(false,true);
+    }
+
+    protected void changeQuality() {
+        if(screen!=VIDEO || offlineDemo) return;
+        hd=!hd;
+        if(!paused) startVideo();
     }
 
     private void stepCamera(int step) {
@@ -503,13 +535,7 @@ public final class MainActivity extends Activity {
         startVideo();
     }
 
-    private void exitVideo() {
-        finalizeRecording();
-        stopVideo();
-        if(offlineDemo) form(false,""); else catalogue("");
-    }
-
-    private void showOsd(boolean focusPause,boolean autoHide) {
+    protected void showOsd(boolean focusPause,boolean autoHide) {
         if(osdBar==null) return;
         ui.removeCallbacks(hideOsd);
         osdVisible=true;
@@ -520,7 +546,7 @@ public final class MainActivity extends Activity {
     }
 
     private void dismissOsd() {
-        if(osdBar==null || paused) return;
+        if(osdBar==null || paused || sink==null) return;
         ui.removeCallbacks(hideOsd);
         osdVisible=false;
         osdBar.setVisibility(View.GONE);
@@ -563,7 +589,9 @@ public final class MainActivity extends Activity {
             statusBadge.setTextColor(ON_MINT_CONT);
             statusBadge.setBackground(pillBg(0xc006523f,12,0x5563dfb7,1));
         } else {
-            statusBadge.setText("● LIVE  ·  SD");
+            String quality=hd?"HD":"SD";
+            if(phone() && frameHeight>0) quality+="  ·  "+frameHeight+"p";
+            statusBadge.setText("● LIVE  ·  "+quality);
             statusBadge.setTextColor(MINT);
             statusBadge.setBackground(pillBg(0xc00e1413,12,0x5563dfb7,1));
         }
@@ -707,7 +735,9 @@ public final class MainActivity extends Activity {
     private void cancel() {
         ui.removeCallbacks(recTick);
         ui.removeCallbacks(hideOsd);
+        playingReady=false;
         ticket=selectStream(0);
+        stopSound();
         if(sink!=null) { sink.stopped=true; sink=null; }
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
@@ -716,47 +746,64 @@ public final class MainActivity extends Activity {
         finalizeRecording();
         cancel();
         video=null;
+        osdBar=badgeStack=null;
+        statusBadge=titleBadge=stateCard=pauseBtn=recordBtn=prevBtn=nextBtn=null;
     }
     private void startVideo() {
-        if(!foreground||screen!=VIDEO||paused||video==null||!video.getHolder().getSurface().isValid())return;
+        if(!screen.mayPlay(foreground,paused,video!=null && video.getHolder().getSurface().isValid())) return;
         finalizeRecording();
         cancel();
         playingReady=false;
         final boolean demo=offlineDemo;
+        final boolean requestHd=hd;
+        frameHeight=0;
         final JSONObject camera=demo?null:cameras.optJSONObject(channel);
         currentTitle=demo?t("Offline demo","Demo offline"):camera.optString("name");
         long current=selectStream(1);
         ticket=current;
         stateCard.setVisibility(View.VISIBLE);
+        if(phone()) badgeStack.setVisibility(View.GONE);
         stateCard.setText(currentTitle+t("   ·   Connecting…","   ·   Menghubungkan…"));
         boolean multi=!demo && cameras.length()>1;
         prevBtn.setVisibility(multi?View.VISIBLE:View.GONE);
         nextBtn.setVisibility(multi?View.VISIBLE:View.GONE);
         updateStatusBadge();
-        VideoSink target=new VideoSink(video.getHolder().getSurface(),()->post(()->{
+        if(phone()) showOsd(false,false);
+        VideoSink target=new VideoSink(video.getHolder().getSurface(),(width,height)->post(()->{
             if(current!=ticket)return;
             playingReady=true;
+            frameHeight=height;
+            onPicture(width,height);
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             stateCard.setVisibility(View.GONE);
+            badgeStack.setVisibility(View.VISIBLE);
             updateStatusBadge();
             showOsd(false,true);
-        }));
+        }),this::onSound);
         sink=target;
         worker.execute(()->{
             if(target.stopped)return;
             try(VideoSink resource=target) {
-                int error=demo?demo(resource):watch(current,camera.optString("id"),camera.optString("model"),resource);
-                if(error!=0) post(()->{
+                int error=demo?demo(resource):watch(current,camera.optString("id"),camera.optString("model"),resource,requestHd);
+                if(error==0) return;
+                // Finalise before close() can discard an in-progress recording.
+                File rec=resource.stopRecording();
+                if(rec!=null) saveToDownloads("WinTapo_"+safeName(camera==null?"Demo":camera.optString("name"))+"_"+timestamp()+".mp4","video/mp4",rec,null);
+                post(()->{
                     if(current!=ticket)return;
-                    File rec=resource.stopRecording();
-                    if(rec!=null) saveToDownloads("WinTapo_"+safeName(currentTitle)+"_"+timestamp()+".mp4","video/mp4",rec,null);
                     cancel();
-                    playingReady=false;
                     stateCard.setVisibility(View.VISIBLE);
                     stateCard.setText((error==2?t("Unsupported video","Video tidak didukung"):t("Stream interrupted","Video terputus"))+
-                        t("\nOK to retry  ·  Back to list","\nOK untuk coba lagi  ·  Kembali ke daftar"));
-                    osdVisible=false;
-                    osdBar.setVisibility(View.GONE);
+                        (phone()?t("\nTap video to retry","\nKetuk video untuk mencoba lagi"):
+                            t("\nOK to retry  ·  Back to list","\nOK untuk coba lagi  ·  Kembali ke daftar")));
+                    if(phone()) {
+                        badgeStack.setVisibility(View.GONE);
+                        updateStatusBadge();
+                        showOsd(false,false);
+                    } else {
+                        osdVisible=false;
+                        osdBar.setVisibility(View.GONE);
+                    }
                 });
             }
         });
@@ -806,20 +853,24 @@ public final class MainActivity extends Activity {
         }
         return super.onKeyDown(k,e);
     }
+    protected void backToParent() {
+        Screen parent=screen.parent(offlineDemo);
+        if(screen==VIDEO) stopVideo();
+        if(parent==FORM) form(false,"");
+        else if(parent==LIST) catalogue("");
+    }
+
     @Override public void onBackPressed() {
-        if(screen==VIDEO) exitVideo();
-        else if(screen==CODE) form(false,"");
+        if(screen.parent(offlineDemo)!=null) backToParent();
         else super.onBackPressed();
     }
     @Override protected void onResume() {
         super.onResume();
         foreground=true;
-        if(screen==VIDEO && !paused) startVideo();
-        else scheduleSync();
+        if(screen==VIDEO) startVideo();
     }
     @Override protected void onPause() {
         foreground=false;
-        ui.removeCallbacks(autoSync);
         if(screen==VIDEO) { finalizeRecording(); cancel(); }
         super.onPause();
     }

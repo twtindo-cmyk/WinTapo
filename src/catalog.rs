@@ -80,11 +80,6 @@ impl Catalog {
         true
     }
 
-    pub fn reset_order(&mut self, size: usize) {
-        self.order.clear();
-        self.resort(size);
-    }
-
     pub fn is_hidden(&self, id: &str) -> bool {
         !self.hidden.is_empty() && self.hidden.contains(&visibility::key(id))
     }
@@ -288,7 +283,7 @@ pub fn demo_cameras(n: usize) -> Vec<Camera> {
 mod tests {
     use super::*;
     #[test]
-    fn swap_order_persists_across_sync_and_resets() {
+    fn swap_order_persists_across_sync() {
         let mut c = Catalog::default();
         let cams = demo_cameras(4);
         c.replace(cams.clone(), 6);
@@ -313,8 +308,6 @@ mod tests {
         assert_eq!(c.cameras[2].id, first);
         // Newly added online camera lands after custom-ordered online cameras.
         assert_eq!(c.cameras.last().unwrap().id, "demo-new");
-        c.reset_order(6);
-        assert_eq!(c.cameras[0].id, "demo-new");
     }
 
     #[test]

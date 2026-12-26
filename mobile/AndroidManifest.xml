@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.gantech.wintapo.mobile"
+    android:versionCode="3" android:versionName="0.3.0">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="true" />
+    <application android:label="WinTapo" android:icon="@drawable/icon"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true"
+        android:hardwareAccelerated="true" android:enableOnBackInvokedCallback="true">
+        <activity android:name=".PhoneActivity" android:exported="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|orientation|uiMode"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -9,10 +9,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
-// MediaCodec writes directly to the TV's Surface. No RGBA frames cross JNI.
+// MediaCodec writes directly to the display Surface. No RGBA frames cross JNI.
 final class VideoSink implements AutoCloseable {
+    interface Picture { void ready(int width,int height); }
+    interface Audio { void play(byte[] encoded,boolean mulaw); }
     private final Surface surface;
-    private final Runnable firstPicture;
+    private final Picture firstPicture;
+    private final Audio audio;
     private final MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
     private final MediaCodec.BufferInfo recInfo=new MediaCodec.BufferInfo();
     private final Object recLock=new Object();
@@ -27,13 +30,19 @@ final class VideoSink implements AutoCloseable {
     private boolean showing;
     volatile boolean stopped;
 
-    VideoSink(Surface surface, Runnable firstPicture) {
+    VideoSink(Surface surface, Picture firstPicture, Audio audio) {
         this.surface=surface;
         this.firstPicture=firstPicture;
+        this.audio=audio;
+    }
+
+    public void onAudio(byte[] encoded,boolean mulaw) {
+        if(!stopped) audio.play(encoded,mulaw);
     }
 
     boolean startRecording(File target) {
         synchronized(recLock) {
+            if(stopped) return false;
             abortRecordingLocked();
             try {
                 if(target.exists()) target.delete();
@@ -140,7 +149,7 @@ final class VideoSink implements AutoCloseable {
             codec.releaseOutputBuffer(i,render);
             if(render) {
                 lastPicture=SystemClock.elapsedRealtime();
-                if(!showing) { showing=true; firstPicture.run(); }
+                if(!showing) { showing=true; firstPicture.ready(avc.width,avc.height); }
             }
         }
     }

@@ -163,19 +163,6 @@ impl App {
                     Lang::EnGb => format!("{shown} shown  ·  {hidden} hidden"),
                 };
                 text(ui, x, b - 18., summary, 12.5, pal.on_surf_var);
-                if !self.catalog.order.is_empty()
-                    && button(
-                        ui,
-                        rect(x + w - 216., b - 36., 108., 36.),
-                        "manage-reset-order",
-                        "",
-                        l.t("Reset urutan", "Reset order"),
-                        Outlined,
-                    )
-                    .clicked()
-                {
-                    self.reset_camera_order();
-                }
                 if button(
                     ui,
                     rect(x + w - 98., b - 36., 98., 36.),
@@ -386,8 +373,8 @@ impl App {
                     r_hd.left() + 14.,
                     r_hd.center().y + 10.,
                     l.t(
-                        "Otomatis SD di tampilan banyak kotak",
-                        "Auto-switches to SD in multi-grid",
+                        "Grid meminta SD. Resolusi bergantung pada kamera.",
+                        "Grid requests SD. Resolution varies by camera.",
                     ),
                     11.,
                     pal.on_surf_var,
@@ -405,18 +392,14 @@ impl App {
                 }
                 ry += 62.;
 
-                // Auto-sync switch
                 let r_sync = rect(x, ry, w, 54.);
                 fill(ui, r_sync, 14., pal.surf_med);
                 title(
                     ui,
                     r_sync.left() + 14.,
                     r_sync.center().y - 8.,
-                    l.t(
-                        "Sinkronkan daftar kamera otomatis",
-                        "Sync camera list automatically",
-                    ),
-                    13.,
+                    l.t("Daftar kamera", "Camera list"),
+                    13.5,
                     pal.on_surface,
                 );
                 text(
@@ -424,22 +407,29 @@ impl App {
                     r_sync.left() + 14.,
                     r_sync.center().y + 10.,
                     l.t(
-                        "Cek tiap 5 menit saat jendela aktif",
-                        "Checks every 5 min while active",
+                        "Perbarui setelah menambah kamera",
+                        "Refresh after adding a camera",
                     ),
                     11.,
                     pal.on_surf_var,
                 );
-                if m3_switch(
+                let busy = self.work.is_some();
+                if button(
                     ui,
-                    rect(r_sync.right() - 56., r_sync.center().y - 12., 42., 24.),
-                    "auto",
-                    self.auto_refresh,
-                    true,
+                    rect(r_sync.right() - 144., r_sync.center().y - 17., 132., 34.),
+                    "refresh-cameras",
+                    "\u{e72c}",
+                    if busy {
+                        l.t("Tunggu…", "Please wait…")
+                    } else {
+                        l.t("Perbarui", "Refresh")
+                    },
+                    if busy { Disabled } else { Soft },
                 )
                 .clicked()
+                    && !busy
                 {
-                    self.auto_refresh = !self.auto_refresh;
+                    self.refresh(ui.ctx());
                 }
                 ry += 64.;
 
@@ -454,23 +444,31 @@ impl App {
                         "Session stored in Windows Credential Manager. Order, hidden & pause lists store SHA-256 digests only.",
                     )
                 };
-                wrap(
-                    ui,
-                    rect(x + 2., ry, w - 4., 40.),
-                    msg,
-                    11.5,
-                    pal.on_surf_var,
-                );
+                if let Some((status, _)) = self.current_notice() {
+                    let banner = rect(x, ry, w, 56.);
+                    fill(ui, banner, 14., pal.primary_cont);
+                    let layout =
+                        ui.painter()
+                            .layout(status, normal(12.5), pal.on_primary_cont, w - 28.);
+                    let start = pos2(x + 14., banner.center().y - layout.size().y * 0.5);
+                    ui.painter()
+                        .with_clip_rect(banner)
+                        .galley(start, layout, pal.on_primary_cont);
+                } else {
+                    wrap(
+                        ui,
+                        rect(x + 2., ry, w - 4., 40.),
+                        msg,
+                        11.5,
+                        pal.on_surf_var,
+                    );
+                }
 
                 text(
                     ui,
                     x,
                     b - 18.,
-                    format!(
-                        "WinTapo {}  ·  {}",
-                        env!("CARGO_PKG_VERSION"),
-                        l.t("Klien independen", "Independent client")
-                    ),
+                    concat!("WinTapo ", env!("CARGO_PKG_VERSION"), "  \u{b7}  ganTech"),
                     11.5,
                     pal.on_surf_var,
                 );

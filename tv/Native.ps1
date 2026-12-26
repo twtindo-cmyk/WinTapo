@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$Offline,[switch]$Prepare,[int]$Jobs=2)
+param([switch]$Offline,[switch]$Prepare,[int]$Jobs=2,[switch]$Arm64Only)
 $ErrorActionPreference = 'Stop'
 $ndk = (Resolve-Path -LiteralPath $env:ANDROID_NDK_HOME).Path
 $bin = Join-Path $ndk 'toolchains\llvm\prebuilt\windows-x86_64\bin'
@@ -18,7 +18,8 @@ try {
     $opts = @('--release')
     if (!$Prepare) { $opts += '--locked' }
     if ($Offline) { $opts += '--offline' }
-    foreach ($arch in @('aarch64','armv7')) {
+    $architectures=if ($Arm64Only) { @('aarch64') } else { @('aarch64','armv7') }
+    foreach ($arch in $architectures) {
         $target = if ($arch -eq 'aarch64') { 'aarch64-linux-android' } else { 'armv7-linux-androideabi' }
         $clang = if ($arch -eq 'aarch64') { 'aarch64-linux-android24' } else { 'armv7a-linux-androideabi24' }
         $key = 'CARGO_TARGET_' + $target.Replace('-','_').ToUpperInvariant() + '_LINKER'

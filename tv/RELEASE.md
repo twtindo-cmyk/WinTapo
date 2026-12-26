@@ -1,15 +1,13 @@
-## WinTapo TV v0.2.0 (Android TV pre-release)
+## WinTapo TV v0.3.0 for Android TV
 
-Install **WinTapo-TV-v0.2.0-arm.apk** on an Android TV or Google TV (Android 7.0+, ARMv7 or ARM64). This pre-release targets low-RAM TVs (1 GB) and has **not yet been verified on the physical Changhong TV**.
+Install **WinTapo-TV-v0.3.0-arm.apk** on Android TV or Google TV running Android 7.0 or later on ARMv7 or ARM64. This preview uses the same package and signing certificate as the v0.2.0 TV release.
 
-### Highlights
+- **Settings** brings together manual camera refresh, language selection and sign-out. No periodic camera refresh runs in the background.
+- Use the D-pad and **OK** to play one SD H.264 stream. Press **OK** again to access camera switching, pause, screenshots and recording. Pausing closes the stream.
+- Save silent MP4 recordings and PNG screenshots to **Download/WinTapo** on Android 10 or later. Older versions use the app’s Downloads folder. Screenshots require Android 8 or later.
+- The player now attempts to save a recording with a complete keyframe when the live stream is interrupted.
+- English and Bahasa Indonesia are available. The only permission is Internet access.
 
-- **Dark Material 3 Expressive 10-ft UI** with a 3-column camera grid (zero active decoders on the menu) and animated focus ring.
-- **Top-right live/demo/recording badges** keep the camera's top-left timestamp clear.
-- **Remote OSD controls** (press **OK** while watching): `◀ Prev`, `Pause/Resume`, `Screenshot`, `Record/Stop`, `Next ▶` and `Back`.
-- **Screenshot (PNG) & MP4 recording** saved to **`Download/WinTapo`** (`MediaStore.Downloads` on Android 10+; app Downloads folder on Android 7–9).
-- **Pause frees RAM** by stopping the stream immediately until resumed.
-- **Permissions**: still **`android.permission.INTERNET` only** (no storage, camera or mic permissions).
-- **Languages**: English (UK) and Bahasa Indonesia.
+Verify the APK against **SHA256SUMS.txt** before installation. Offline host tests passed. Playback, controls and memory use on a physical Changhong TV remain unverified. This TV edition is video only. The phone APK is a separate [mobile release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.3.0).
 
-Compare `WinTapo-TV-v0.2.0-arm.apk` against `SHA256SUMS.txt` before installing. Video only (no audio, talk, PTZ or multi-camera grid). [Installation guide](https://github.com/twtindo-cmyk/WinTapo/blob/tv-v0.2.0/tv/README.md).
+[Installation guide](https://github.com/twtindo-cmyk/WinTapo/blob/tv-v0.3.0/tv/README.md)

@@ -1,4 +1,4 @@
-WinTapo TV - Rust dependencies. Numbers refer to the licence texts below.
+WinTapo TV and Mobile - Rust dependencies. Numbers refer to the licence texts below.
 atomic-waker 1.1.2  Apache-2.0 OR MIT  [1, 2, 3]
 base64 0.22.1  MIT OR Apache-2.0  [1, 4]
 base64 0.23.1  MIT OR Apache-2.0  [1, 5]

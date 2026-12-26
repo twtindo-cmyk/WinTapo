@@ -1,32 +1,44 @@
-# WinTapo v0.2.0 Verification Results
+# WinTapo v0.3.0 verification
 
-## Windows x64 Portable (`WinTapo-v0.2.0-Windows-x64-Portable.zip`)
+## Windows x64 Portable
 
-- [Rust unit tests](cargo-test.txt): **75 passed** (40 `tapo-core` + 35 `wintapo`), 0 failed, 1 opt-in HTTPS transport test ignored. Covers `prefs` (theme/order/pause state round-trip), `capture` (PNG RGB8 + ISO-BMFF H.264 MP4 recorder), `catalog` (drag-swap order, hidden IDs, online-first sorting, 1,007-camera paging), `style` (Dark/Light M3 Expressive pinned variants), `device_state` parsing, gateway pagination, relay framing, audio G.711 A-law/µ-law and bilingual i18n.
-- Release build completed with **0 compiler warnings**.
-- UI checks: both [normal](ui-release.csv) and [compact](ui-small.csv) runs completed **36 of 36** automated steps on isolated synthetic footage, including expandable grid layout (`grid-open-gb`), PNG screenshot capture (`player-shot-gb`), multi-select Ctrl+click, Manage visibility switches, language switching (`English (UK)` / `Bahasa Indonesia`), pause, offline recovery and sign-out.
-- [Short benchmark](smoke-en-GB.csv): **14 scenarios (63 rows)**. Sample private working set:
-  - `enam-sd` (6 active SD feeds): **101.7 MiB** (6 workers, 6 fresh)
-  - `seribu-kamera` (1,007-camera synthetic catalogue): **104.7 MiB** (6 workers, 6 fresh)
-  - `fokus-hd` (single focused HD feed): **90.5 MiB** (1 worker, 1 fresh)
-  - `jeda-akhir` (all paused): **96.1 MiB** (**0 workers**)
-- Portable archive check: confirmed **zero `Setup.exe`** files in `dist/`, verified all **10 ZIP entries** against `SHA256SUMS.txt`, confirmed `UserGuide.html` inside the archive matches the repo byte-for-byte, verified removed strings (`SD  ·  Low memory`, `Tapo Cloud`) are absent from `WinTapo.exe`, and scrubbed local paths/private markers. [Imported DLLs](dll-imports.txt) were collected from the release binary.
+- [Rust results](cargo-test.txt) show 82 passing tests (40 in "tapo-core" and 42 in "wintapo"), zero failures and one optional network check skipped. The release build passed formatting checks and produced no compiler warnings.
+- [Normal window](ui-release.csv) and [compact window](ui-small.csv) each passed 43 of 43 steps with generated footage. The checks cover the two language buttons, the single-camera view, PNG capture, grid selection, paging, pause and recovery, visibility, hover states, pinning and manual refresh. Windows reported the topmost flag off, on and off again in each run.
+- A separate egui test simulates the press, release, pointer exit and second click on Talk. Worker tests cover cancellation before and after acceptance, error reporting and expiry. No test sends microphone audio to a camera. Camera speaker output still needs an end-to-end check.
+- The portable ZIP contains ten entries, including a manifest covering the other nine. Checks verified the ZIP and file digests, matched the included guide to the source, and checked for local build paths. [Imported DLLs](dll-imports.txt) were collected from the packaged EXE.
 
-## Android TV v0.2.0 (`WinTapo-TV-v0.2.0-arm.apk`)
+The [short benchmark](smoke-en-GB.csv) sampled 14 scenarios across 63 rows. These are the last samples of the selected stages.
 
-- Signed with APK Signature Schemes **v2 and v3** (2,716,689 B), ZIP-aligned, `INTERNET` permission only (no storage, camera or mic permissions).
-- Verified both `arm64-v8a` and `armeabi-v7a` native libraries, Leanback launcher intent, JNI exports (`request`, `watch`, `selectStream`), zero leaked local build paths, 2 Rust unit tests, 360 generated H.264 access units (360p & 1080p) plus `Avc.isIdr` assertions, and Java-to-Rust session/switching/cancellation checks.
-- Physical Changhong TV (`redwood` DVB92) playback, `PixelCopy` screenshot, `MediaMuxer` MP4 recording and RAM usage still require on-device testing.
+| Scenario | Workers | Fresh streams | Private working set |
+|---|---:|---:|---:|
+| SD grid | 6 | 6 | 103.1 MiB |
+| 1,007 synthetic cameras | 6 | 6 | 106.0 MiB |
+| One camera in HD | 1 | 1 | 90.8 MiB |
+| All paused | 0 | 0 | 93.7 MiB |
 
-### Reproduce without signing in
+## Android builds
+
+| Edition | Package | Target API | Native ABI | APK signing |
+|---|---|---:|---|---|
+| [Mobile](../mobile/README.md) | com.gantech.wintapo.mobile | 36 | arm64-v8a | v3 |
+| [TV](../tv/README.md) | io.wintapo.tv | 35 | arm64-v8a and armeabi-v7a | v2 and v3 |
+
+Both packages passed signature, alignment, SHA-256, launcher, DEX and native library checks. Only Internet access is requested. ARM64 load segments support 16 KiB alignment. The TV certificate matches v0.2.0.
+
+Offline host tests covered JNI entry points, stream cancellation, stale audio requests, Back navigation, 40 combinations of playback conditions and 360 H.264 sample frames. Mobile checks also covered aspect ratios and G.711 audio samples. There was no installation on a physical phone or TV. Account login, playback, capture and device performance on those devices remain unverified.
+
+## Reproduce on Windows
 
 ```powershell
-.\WinTapo.exe --uji-ui normal
-.\WinTapo.exe --uji-ui compact --kecil
-.\WinTapo.exe --cek smoke --kecil --en-gb
-.\WinTapo.exe --demo 1007
+.\Build.ps1 -Test -Package -Offline
+$exe = '.\dist\WinTapo-Windows-x64-Portable\WinTapo.exe'
+Start-Process -FilePath $exe -ArgumentList '--uji-ui normal' -Wait
+Start-Process -FilePath $exe -ArgumentList '--uji-ui compact --kecil' -Wait
+Start-Process -FilePath $exe -ArgumentList '--cek smoke --kecil --en-gb' -Wait
 ```
+
+For Android, follow each edition's build guide and run its verification script.
 
 ## Ringkasan Indonesia
 
-WinTapo v0.2.0 hanya menyediakan 2 versi: **Windows x64 Portable** dan **Android TV** (versi Setup installer telah dihapus). Sebanyak **75 tes Rust** lulus tanpa warning, uji UI otomatis **36/36** lulus di jendela normal maupun kecil, dan benchmark **14 skenario** lulus (1.007 kamera hanya memakai 6 worker aktif, `jeda-akhir` 0 worker). APK Android TV `v0.2.0` juga lolos seluruh verifikasi signature, ABI, izin `INTERNET` saja, dan tes host; uji langsung di TV fisik masih menunggu.
+Sebanyak 82 tes Rust lulus. Uji antarmuka lulus 43 dari 43 langkah pada masing-masing ukuran jendela. Windows mengonfirmasi perubahan status pin. Tes Talk menggunakan simulasi klik tanpa mengirim suara. APK HP dan TV telah diverifikasi di laptop. Keduanya belum diuji di perangkat fisik.

@@ -5,12 +5,22 @@ use jni::{
     JNIEnv,
 };
 use serde_json::{json, Value};
-use std::{sync::Mutex, time::Instant};
-use tapo_core::{Cloud, Error, RelayCancel, Session, TsDemux, Verification, VideoCodec};
+use std::{
+    sync::{
+        atomic::{AtomicI64, Ordering},
+        Mutex,
+    },
+    time::Instant,
+};
+use tapo_core::{
+    AudioCodec, Cloud, Error, RelayCancel, Session, TsDemux, Verification, VideoCodec,
+};
 use zeroize::Zeroizing;
 
 static ACCOUNT: Mutex<Option<Cloud>> = Mutex::new(None);
 static STREAM: Mutex<(i64, Option<RelayCancel>)> = Mutex::new((0, None));
+// Native audio delivery is opt-in, scoped to the selected phone stream.
+static LISTENING: AtomicI64 = AtomicI64::new(0);
 
 fn request(op: i32, arg: &str, secret: &str) -> Result<Value, &'static str> {
     let mut guard = ACCOUNT.lock().map_err(|_| "failed")?;
@@ -97,6 +107,7 @@ pub extern "system" fn Java_io_wintapo_tv_MainActivity_request(
 // a stream after Back, Home, surface destruction or a channel change.
 fn switch(active: bool) -> i64 {
     let mut slot = STREAM.lock().unwrap();
+    LISTENING.store(0, Ordering::Release);
     if let Some(stop) = slot.1.take() {
         stop.cancel();
     }
@@ -105,6 +116,18 @@ fn switch(active: bool) -> i64 {
         slot.1 = Some(RelayCancel::default());
     }
     slot.0
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_wintapo_tv_MainActivity_listen(_: JNIEnv, _: JClass, ticket: jlong) {
+    listen(ticket);
+}
+
+fn listen(ticket: i64) {
+    let slot = STREAM.lock().unwrap();
+    if ticket == 0 || (slot.0 == ticket && slot.1.is_some()) {
+        LISTENING.store(ticket, Ordering::Release);
+    }
 }
 
 #[no_mangle]
@@ -121,6 +144,8 @@ fn play(
     sink: JObject,
     id: &str,
     model: &str,
+    ticket: i64,
+    hd: bool,
     stop: RelayCancel,
 ) -> Result<(), &'static str> {
     let c = ACCOUNT.lock().unwrap().clone().ok_or("session")?;
@@ -129,7 +154,7 @@ fn play(
             id,
             model,
             json!({"audio_config":{"encode_type":"G711ulaw","sample_rate":"16"}}),
-            false,
+            hd,
             &stop,
         )
         .map_err(|_| "relay")?;
@@ -142,6 +167,24 @@ fn play(
         let units = ts.feed(&part);
         if ts.video_codec == Some(VideoCodec::Hevc) {
             return Err("codec");
+        }
+        if LISTENING.load(Ordering::Acquire) == ticket && !units.audio.is_empty() {
+            if let Some(codec) = ts.audio_codec {
+                let data = env
+                    .byte_array_from_slice(&units.audio)
+                    .map_err(|_| "codec")?;
+                let data = env.auto_local(data);
+                env.call_method(
+                    &sink,
+                    "onAudio",
+                    "([BZ)V",
+                    &[
+                        JValue::Object(data.as_ref()),
+                        JValue::Bool((codec == AudioCodec::Mulaw).into()),
+                    ],
+                )
+                .map_err(|_| "codec")?;
+            }
         }
         for (frame, pts) in units.frames.into_iter().zip(units.pts) {
             if stop.cancelled() {
@@ -184,6 +227,7 @@ pub extern "system" fn Java_io_wintapo_tv_MainActivity_watch(
     id: JString,
     model: JString,
     sink: JObject,
+    hd: jni::sys::jboolean,
 ) -> jint {
     let stop = {
         let slot = STREAM.lock().unwrap();
@@ -195,7 +239,7 @@ pub extern "system" fn Java_io_wintapo_tv_MainActivity_watch(
     };
     let id: String = env.get_string(&id).map(Into::into).unwrap_or_default();
     let model: String = env.get_string(&model).map(Into::into).unwrap_or_default();
-    match play(&mut env, sink, &id, &model, stop.clone()) {
+    match play(&mut env, sink, &id, &model, ticket, hd != 0, stop.clone()) {
         _ if stop.cancelled() => 0,
         Err("codec") => 2,
         _ => 1,
@@ -209,11 +253,22 @@ mod tests {
     fn channel_switch_and_home_interrupt_every_ticket() {
         let first = switch(true);
         let old = STREAM.lock().unwrap().1.clone().unwrap();
-        assert_ne!(first, switch(true));
+        listen(first);
+        assert_eq!(LISTENING.load(Ordering::Acquire), first);
+        let next = switch(true);
+        assert_ne!(first, next);
+        listen(first); // a stale tap cannot unmute the next camera
+        assert_eq!(LISTENING.load(Ordering::Acquire), 0);
+        listen(next);
+        assert_eq!(LISTENING.load(Ordering::Acquire), next);
+        listen(0);
+        assert_eq!(LISTENING.load(Ordering::Acquire), 0);
+        listen(next);
         assert!(old.cancelled());
         let second = STREAM.lock().unwrap().1.clone().unwrap();
         switch(false);
         assert!(second.cancelled());
+        assert_eq!(LISTENING.load(Ordering::Acquire), 0);
         assert!(STREAM.lock().unwrap().1.is_none());
     }
     #[test]
