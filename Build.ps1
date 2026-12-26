@@ -5,7 +5,8 @@ param(
     [switch] $Test,
     [switch] $OnlineCheck,
     [switch] $Offline,
-    [switch] $Setup,
+    [Alias('Setup')]
+    [switch] $Package,
     [string] $Toolchain = (Join-Path (Split-Path -Parent $PSScriptRoot) '.sorot-build')
 )
 $ErrorActionPreference = 'Stop'
@@ -53,12 +54,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
     $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $PSScriptRoot 'target' }
     Get-Item -LiteralPath (Join-Path $target 'release\WinTapo.exe') | Select-Object FullName,Length,LastWriteTime
-    if ($Setup) {
+    if ($Package) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $version = (Get-Content -LiteralPath 'Cargo.toml' -Raw) -split '\[package\]' | Select-Object -Last 1
         if ($version -notmatch '(?m)^version = "([0-9.]+)"') { throw 'Missing application version.' }
         $base = "WinTapo-v$($Matches[1])-Windows-x64"
         $dist = Join-Path $PSScriptRoot 'dist'
+        New-Item -ItemType Directory -Force -Path $dist | Out-Null
+        Get-ChildItem -LiteralPath $dist -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -like 'WinTapo-v0.1.*' -or $_.Name -like '*-Setup.exe' } |
+            Remove-Item -Force
         $stage = Join-Path $dist 'WinTapo-Windows-x64-Portable'
         New-Item -ItemType Directory -Force -Path (Join-Path $stage 'licenses') | Out-Null
         $files = @('WinTapo.exe','UserGuide.html','LICENSE','licenses/LLVM.txt',
@@ -72,10 +77,6 @@ try {
             (Get-FileHash -LiteralPath (Join-Path $stage $name) -Algorithm SHA256).Hash.ToLowerInvariant() + "  $name"
         }
         Set-Content -LiteralPath (Join-Path $stage 'SHA256SUMS.txt') -Value $sums -Encoding Ascii
-        & cargo build @flags --bin wintapo-setup --features setup
-        if ($LASTEXITCODE -ne 0) { throw 'Setup installer build failed.' }
-        $installer = Join-Path $dist "$base-Setup.exe"
-        Copy-Item -LiteralPath (Join-Path $target 'release\wintapo-setup.exe') -Destination $installer -Force
         $portable = Join-Path $dist "$base-Portable.zip"
         $zipTmp = "$portable.$PID.tmp"
         $zip = [IO.Compression.ZipFile]::Open($zipTmp, 'Create')
@@ -85,11 +86,9 @@ try {
             }
         } finally { $zip.Dispose() }
         Move-Item -LiteralPath $zipTmp -Destination $portable -Force
-        $checksums = foreach ($path in @($installer,$portable)) {
-            (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($path)
-        }
-        Set-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt') -Value $checksums -Encoding Ascii
-        Get-Item -LiteralPath $installer,$portable | Select-Object FullName,Length,LastWriteTime
+        $sha = (Get-FileHash -LiteralPath $portable -Algorithm SHA256).Hash.ToLowerInvariant()
+        Set-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt') -Value "$sha  $([IO.Path]::GetFileName($portable))" -Encoding Ascii
+        Get-Item -LiteralPath $portable | Select-Object FullName,Length,LastWriteTime
     }
 }
 finally {

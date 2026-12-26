@@ -1,22 +1,108 @@
-//! Controls shared by the sign-in screen, camera wall, and focused player.
+//! Material 3 Expressive semantic tokens and controls shared across WinTapo.
 use egui::*;
-pub const BG: Color32 = rgb(13, 18, 23);
-pub const SIDE: Color32 = rgb(18, 24, 30);
-pub const PANEL: Color32 = rgb(26, 33, 40);
-pub const LIFT: Color32 = rgb(35, 44, 53);
-pub const LINE: Color32 = rgb(43, 53, 62);
-pub const TXT: Color32 = rgb(238, 243, 246);
-pub const MUTE: Color32 = rgb(155, 170, 182);
-pub const DIM: Color32 = rgb(125, 142, 155);
-pub const GREEN: Color32 = rgb(83, 226, 184);
-pub const DARK: Color32 = rgb(6, 42, 36);
-pub const TINT: Color32 = rgb(24, 57, 52);
-pub const GOLD: Color32 = rgb(244, 199, 122);
-pub const RED: Color32 = rgb(255, 139, 132);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Palette {
+    pub dark: bool,
+    pub surface: Color32,
+    pub surf_lowest: Color32,
+    pub surf_low: Color32,
+    pub surf_med: Color32,
+    pub surf_high: Color32,
+    pub surf_highest: Color32,
+    pub on_surface: Color32,
+    pub on_surf_var: Color32,
+    pub outline: Color32,
+    pub outline_var: Color32,
+    pub primary: Color32,
+    pub primary_hover: Color32,
+    pub on_primary: Color32,
+    pub primary_cont: Color32,
+    pub primary_cont_hover: Color32,
+    pub on_primary_cont: Color32,
+    pub sec_cont: Color32,
+    pub on_sec_cont: Color32,
+    pub tert_cont: Color32,
+    pub on_tert_cont: Color32,
+    pub err: Color32,
+    pub err_cont: Color32,
+    pub on_err_cont: Color32,
+    pub warn: Color32,
+}
+
 pub const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
-pub fn setup(ctx: &Context) {
+
+pub const DARK_PAL: Palette = Palette {
+    dark: true,
+    surface: rgb(14, 20, 19),
+    surf_lowest: rgb(8, 13, 12),
+    surf_low: rgb(21, 28, 27),
+    surf_med: rgb(27, 35, 34),
+    surf_high: rgb(36, 46, 44),
+    surf_highest: rgb(46, 58, 56),
+    on_surface: rgb(227, 235, 232),
+    on_surf_var: rgb(164, 181, 175),
+    outline: rgb(85, 102, 97),
+    outline_var: rgb(46, 59, 56),
+    primary: rgb(99, 223, 183),
+    primary_hover: rgb(134, 235, 202),
+    on_primary: rgb(0, 56, 42),
+    primary_cont: rgb(6, 82, 63),
+    primary_cont_hover: rgb(10, 99, 77),
+    on_primary_cont: rgb(166, 245, 216),
+    sec_cont: rgb(38, 55, 51),
+    on_sec_cont: rgb(204, 232, 223),
+    tert_cont: rgb(76, 59, 21),
+    on_tert_cont: rgb(250, 224, 156),
+    err: rgb(255, 180, 171),
+    err_cont: rgb(105, 35, 35),
+    on_err_cont: rgb(255, 218, 214),
+    warn: rgb(240, 194, 107),
+};
+
+pub const LIGHT_PAL: Palette = Palette {
+    dark: false,
+    surface: rgb(244, 250, 247),
+    surf_lowest: rgb(16, 22, 21),
+    surf_low: rgb(234, 242, 238),
+    surf_med: rgb(225, 236, 231),
+    surf_high: rgb(213, 227, 220),
+    surf_highest: rgb(204, 219, 212),
+    on_surface: rgb(22, 29, 27),
+    on_surf_var: rgb(71, 85, 80),
+    outline: rgb(112, 126, 121),
+    outline_var: rgb(194, 209, 203),
+    primary: rgb(0, 107, 83),
+    primary_hover: rgb(0, 128, 99),
+    on_primary: rgb(255, 255, 255),
+    primary_cont: rgb(143, 244, 209),
+    primary_cont_hover: rgb(118, 235, 195),
+    on_primary_cont: rgb(0, 33, 23),
+    sec_cont: rgb(207, 230, 221),
+    on_sec_cont: rgb(18, 44, 36),
+    tert_cont: rgb(249, 224, 162),
+    on_tert_cont: rgb(60, 43, 0),
+    err: rgb(186, 26, 26),
+    err_cont: rgb(255, 218, 214),
+    on_err_cont: rgb(65, 0, 2),
+    warn: rgb(184, 124, 0),
+};
+
+pub fn palette(dark: bool) -> Palette {
+    if dark {
+        DARK_PAL
+    } else {
+        LIGHT_PAL
+    }
+}
+
+pub fn p(ui: &Ui) -> Palette {
+    palette(ui.visuals().dark_mode)
+}
+
+pub fn setup(ctx: &Context, dark: bool) {
     let mut fonts = FontDefinitions::default();
     let win = std::path::PathBuf::from(
         std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into()),
@@ -42,25 +128,46 @@ pub fn setup(ctx: &Context) {
         fonts.families.insert(family, chain);
     }
     ctx.set_fonts(fonts);
+    apply_theme(ctx, dark);
+}
+
+pub fn apply_theme(ctx: &Context, dark: bool) {
+    let pal = palette(dark);
     let mut style = (*ctx.style()).clone();
     style.text_styles.insert(TextStyle::Body, normal(14.));
     style.text_styles.insert(TextStyle::Button, bold(14.));
-    style.visuals = Visuals::dark();
-    style.visuals.override_text_color = Some(TXT);
-    style.visuals.selection.bg_fill = TINT;
-    style.visuals.selection.stroke = Stroke::new(1.4f32, GREEN);
-    style.visuals.hyperlink_color = GREEN;
-    style.visuals.panel_fill = BG;
-    style.visuals.window_fill = SIDE;
-    style.visuals.window_rounding = Rounding::same(14.);
-    style.visuals.window_stroke = Stroke::new(1.0f32, LINE);
-    style.visuals.extreme_bg_color = BG;
-    style.visuals.widgets.active.fg_stroke = Stroke::new(1.2f32, GREEN);
-    style.visuals.widgets.open.fg_stroke = Stroke::new(1.2f32, GREEN);
+    let mut visuals = if dark {
+        Visuals::dark()
+    } else {
+        Visuals::light()
+    };
+    visuals.dark_mode = dark;
+    visuals.override_text_color = Some(pal.on_surface);
+    visuals.selection.bg_fill = pal.primary_cont;
+    visuals.selection.stroke = Stroke::new(1.5f32, pal.primary);
+    visuals.hyperlink_color = pal.primary;
+    visuals.panel_fill = pal.surface;
+    visuals.window_fill = pal.surf_low;
+    visuals.window_rounding = Rounding::same(12.);
+    visuals.window_stroke = Stroke::new(1.0f32, pal.outline_var);
+    visuals.extreme_bg_color = pal.surface;
+    visuals.widgets.inactive.weak_bg_fill = pal.surf_low;
+    visuals.widgets.inactive.bg_fill = pal.surf_high;
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0f32, pal.on_surface);
+    visuals.widgets.hovered.weak_bg_fill = pal.surf_high;
+    visuals.widgets.hovered.bg_fill = pal.surf_highest;
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0f32, pal.outline_var);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.2f32, pal.primary);
+    visuals.widgets.open.fg_stroke = Stroke::new(1.2f32, pal.primary);
+    style.visuals = visuals;
     style.spacing.scroll = style::ScrollStyle::floating();
-    style.animation_time = 0.08;
-    ctx.set_style(style);
+    style.animation_time = 0.14;
+    // Pin both variants so Windows system theme flips never desync tooltips or context menus.
+    ctx.set_theme(if dark { Theme::Dark } else { Theme::Light });
+    ctx.set_style_of(Theme::Dark, style.clone());
+    ctx.set_style_of(Theme::Light, style);
 }
+
 pub fn normal(s: f32) -> FontId {
     FontId::proportional(s)
 }
@@ -80,8 +187,14 @@ pub fn fit(bounds: Rect, ratio: f32) -> Rect {
 pub fn fill(ui: &Ui, r: Rect, rad: f32, color: Color32) {
     ui.painter().rect_filled(r, rad, color);
 }
+pub fn fill_round(ui: &Ui, r: Rect, rad: Rounding, color: Color32) {
+    ui.painter().rect_filled(r, rad, color);
+}
 pub fn border(ui: &Ui, r: Rect, rad: f32, color: Color32) {
     ui.painter().rect_stroke(r, rad, Stroke::new(1.0f32, color));
+}
+pub fn border_w(ui: &Ui, r: Rect, rad: f32, width: f32, color: Color32) {
+    ui.painter().rect_stroke(r, rad, Stroke::new(width, color));
 }
 pub fn line(ui: &Ui, a: Pos2, b: Pos2, color: Color32) {
     ui.painter()
@@ -136,57 +249,123 @@ pub fn pill(ui: &Ui, r: Rect, t: &str, fg: Color32, bg: Color32) {
     middle(ui, r.center(), t, 11.5, fg);
 }
 pub fn dot(ui: &Ui, x: f32, y: f32, c: Color32) {
-    ui.painter().circle_filled(pos2(x, y), 3.25, c);
+    ui.painter().circle_filled(pos2(x, y), 3.3, c);
+}
+/// Six-dot vector grip handle (font-independent).
+pub fn drag_grip(ui: &Ui, cx: f32, cy: f32, c: Color32) {
+    for dx in [-2.2f32, 2.2] {
+        for dy in [-4.0f32, 0.0, 4.0] {
+            ui.painter().circle_filled(pos2(cx + dx, cy + dy), 1.15, c);
+        }
+    }
 }
 pub fn hit(ui: &Ui, r: Rect, id: impl std::hash::Hash) -> Response {
     ui.interact(r, ui.id().with(id), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand)
 }
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Kind {
     Primary,
     Neutral,
     Soft,
     Ghost,
+    Outlined,
     Danger,
     Disabled,
 }
-pub fn button(ui: &Ui, r: Rect, id: &str, icon: &str, label: &str, k: Kind) -> Response {
+
+fn kind_colors(pal: Palette, k: Kind, hover: bool) -> (Color32, Color32, Option<Color32>) {
+    match k {
+        Kind::Primary => (
+            if hover {
+                pal.primary_hover
+            } else {
+                pal.primary
+            },
+            pal.on_primary,
+            None,
+        ),
+        Kind::Neutral => (
+            if hover {
+                pal.surf_highest
+            } else {
+                pal.sec_cont
+            },
+            pal.on_sec_cont,
+            None,
+        ),
+        Kind::Soft => (
+            if hover {
+                pal.primary_cont_hover
+            } else {
+                pal.primary_cont
+            },
+            pal.on_primary_cont,
+            None,
+        ),
+        Kind::Ghost => (
+            if hover {
+                pal.surf_high
+            } else {
+                Color32::TRANSPARENT
+            },
+            if hover {
+                pal.on_surface
+            } else {
+                pal.on_surf_var
+            },
+            None,
+        ),
+        Kind::Outlined => (
+            if hover {
+                pal.surf_high
+            } else {
+                Color32::TRANSPARENT
+            },
+            pal.on_surface,
+            Some(pal.outline_var),
+        ),
+        Kind::Danger => (pal.err_cont, pal.on_err_cont, None),
+        Kind::Disabled => (pal.surf_med, pal.outline, None),
+    }
+}
+
+pub fn button_rad(
+    ui: &Ui,
+    r: Rect,
+    id: &str,
+    icon: &str,
+    label: &str,
+    k: Kind,
+    rad: f32,
+) -> Response {
+    let pal = p(ui);
     let response = if k == Kind::Disabled {
         ui.interact(r, ui.id().with(id), Sense::hover())
     } else {
         hit(ui, r, id)
     };
-    let hover = response.hovered();
-    let (bg, fg) = match k {
-        Kind::Primary => (if hover { rgb(119, 238, 203) } else { GREEN }, DARK),
-        Kind::Neutral => (if hover { LINE } else { LIFT }, TXT),
-        Kind::Soft => (if hover { rgb(27, 71, 62) } else { TINT }, GREEN),
-        Kind::Ghost => (
-            if hover { LIFT } else { Color32::TRANSPARENT },
-            if hover { TXT } else { MUTE },
-        ),
-        Kind::Danger => (rgb(71, 37, 40), RED),
-        Kind::Disabled => (PANEL, DIM),
-    };
-    fill(ui, r, 8., bg);
-    if response.has_focus() {
-        border(ui, r, 8., GREEN);
+    let (bg, fg, stroke) = kind_colors(pal, k, response.hovered());
+    fill(ui, r, rad, bg);
+    if let Some(sc) = stroke {
+        border(ui, r, rad, sc);
     }
-    let icon_size = if label.is_empty() { 17. } else { 15. };
+    if response.has_focus() {
+        border_w(ui, r, rad, 1.5, pal.primary);
+    }
+    let icon_size = if label.is_empty() { 16. } else { 14. };
     let offset = if icon.is_empty() {
         0.
     } else if label.is_empty() {
         icon_size
     } else {
-        icon_size + 8.
+        icon_size + 7.
     };
-    let mut galley = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), bold(13.5), fg);
-    let available = (r.width() - offset - 8.).max(1.);
+    let mut galley = ui.painter().layout_no_wrap(label.to_owned(), bold(13.), fg);
+    let available = (r.width() - offset - 10.).max(1.);
     if galley.size().x > available && !label.is_empty() {
-        let size = (13.5 * available / galley.size().x).max(11.);
+        let size = (13. * available / galley.size().x).max(10.5);
         galley = ui
             .painter()
             .layout_no_wrap(label.to_owned(), bold(size), fg);
@@ -195,13 +374,153 @@ pub fn button(ui: &Ui, r: Rect, id: &str, icon: &str, label: &str, k: Kind) -> R
     if !icon.is_empty() {
         glyph(ui, x + icon_size * 0.5, r.center().y, icon, icon_size, fg);
     }
+    if !label.is_empty() {
+        ui.painter().galley(
+            pos2(x + offset, r.center().y - galley.size().y * 0.5 - 0.5),
+            galley,
+            fg,
+        );
+    }
+    response
+}
+
+pub fn button(ui: &Ui, r: Rect, id: &str, icon: &str, label: &str, k: Kind) -> Response {
+    button_rad(ui, r, id, icon, label, k, r.height() * 0.5)
+}
+
+/// M3 Expressive icon button: morphs from circle to rounded squircle when active.
+pub fn icon_button(ui: &Ui, r: Rect, id: &str, icon: &str, active: bool, k: Kind) -> Response {
+    let t = ui
+        .ctx()
+        .animate_bool_responsive(ui.id().with(("morph", id)), active);
+    let rad = (r.height() * 0.5) * (1. - t) + 10. * t;
+    button_rad(ui, r, id, icon, "", k, rad)
+}
+
+/// M3 Expressive connected button segment: outer ends 16px, inner joins 5px, active morphs to pill.
+pub fn connected_button(
+    ui: &Ui,
+    r: Rect,
+    id: &str,
+    label: &str,
+    index: usize,
+    count: usize,
+    active: bool,
+) -> Response {
+    let pal = p(ui);
+    let resp = hit(ui, r, id);
+    let t = ui
+        .ctx()
+        .animate_bool_responsive(ui.id().with(("conn", id)), active);
+    let pill_r = (r.height() * 0.5).min(16.);
+    let left_base = if index == 0 { pill_r } else { 5. };
+    let right_base = if index + 1 == count { pill_r } else { 5. };
+    let lr = left_base + (pill_r - left_base) * t;
+    let rr = right_base + (pill_r - right_base) * t;
+    let rounding = Rounding {
+        nw: lr,
+        sw: lr,
+        ne: rr,
+        se: rr,
+    };
+    let (bg, fg) = if active {
+        (
+            if resp.hovered() {
+                pal.primary_cont_hover
+            } else {
+                pal.primary_cont
+            },
+            pal.on_primary_cont,
+        )
+    } else {
+        (
+            if resp.hovered() {
+                pal.surf_highest
+            } else {
+                pal.surf_high
+            },
+            pal.on_surf_var,
+        )
+    };
+    fill_round(ui, r, rounding, bg);
+    if resp.has_focus() {
+        ui.painter()
+            .rect_stroke(r, rounding, Stroke::new(1.5_f32, pal.primary));
+    }
+    let mut galley = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), bold(12.5), fg);
+    let avail = (r.width() - 8.).max(1.);
+    if galley.size().x > avail {
+        let sz = (12.5 * avail / galley.size().x).max(10.5);
+        galley = ui.painter().layout_no_wrap(label.to_owned(), bold(sz), fg);
+    }
     ui.painter().galley(
-        pos2(x + offset, r.center().y - galley.size().y * 0.5 - 0.5),
+        pos2(
+            r.center().x - galley.size().x * 0.5,
+            r.center().y - galley.size().y * 0.5 - 0.5,
+        ),
         galley,
         fg,
     );
-    response
+    resp
 }
+
+/// M3 toggle switch with animated thumb growth. Returns click response so callers can confirm.
+pub fn m3_switch(
+    ui: &Ui,
+    track: Rect,
+    id: impl std::hash::Hash,
+    on: bool,
+    enabled: bool,
+) -> Response {
+    let pal = p(ui);
+    let resp = if enabled {
+        hit(ui, track.expand(4.), id)
+    } else {
+        ui.interact(track, ui.id().with(id), Sense::hover())
+    };
+    let t = ui
+        .ctx()
+        .animate_bool_responsive(ui.id().with(("sw", resp.id)), on);
+    let rad = track.height() * 0.5;
+    let bg = if !enabled {
+        pal.surf_med
+    } else if on {
+        pal.primary
+    } else {
+        pal.surf_highest
+    };
+    fill(ui, track, rad, bg);
+    if !on || !enabled {
+        border_w(
+            ui,
+            track,
+            rad,
+            1.5,
+            if enabled {
+                pal.outline
+            } else {
+                pal.outline_var
+            },
+        );
+    }
+    let thumb_d = 12. + 6. * t;
+    let min_x = track.left() + track.height() * 0.5;
+    let max_x = track.right() - track.height() * 0.5;
+    let cx = min_x + (max_x - min_x) * t;
+    let thumb_col = if !enabled {
+        pal.outline
+    } else if on {
+        pal.on_primary
+    } else {
+        pal.on_surf_var
+    };
+    ui.painter()
+        .circle_filled(pos2(cx, track.center().y), thumb_d * 0.5, thumb_col);
+    resp
+}
+
 pub fn entry(
     ui: &mut Ui,
     r: Rect,
@@ -211,15 +530,24 @@ pub fn entry(
     mask: bool,
     icon: &str,
 ) -> Response {
-    fill(ui, r, 9., BG);
-    let pad = if icon.is_empty() { 13. } else { 39. };
+    let pal = p(ui);
+    let rad = (r.height() * 0.5).min(16.);
+    fill(ui, r, rad, pal.surf_high);
+    let pad = if icon.is_empty() { 14. } else { 38. };
     if !icon.is_empty() {
-        glyph(ui, r.left() + 20., r.center().y, icon, 15., MUTE);
+        glyph(
+            ui,
+            r.left() + 20.,
+            r.center().y,
+            icon,
+            14.5,
+            pal.on_surf_var,
+        );
     }
     let inner = rect(
         r.left() + pad,
         r.center().y - 11.,
-        r.width() - pad - 12.,
+        r.width() - pad - 14.,
         24.,
     );
     let resp = ui.put(
@@ -228,41 +556,26 @@ pub fn entry(
             .id_salt(id)
             .frame(false)
             .password(mask)
-            .font(normal(14.))
+            .font(normal(13.5))
             .hint_text(hint)
             .desired_width(inner.width())
             .margin(Vec2::ZERO),
     );
-    border(ui, r, 9., if resp.has_focus() { GREEN } else { LINE });
+    if resp.has_focus() {
+        border_w(ui, r, rad, 1.5, pal.primary);
+    } else {
+        border(ui, r, rad, pal.outline_var);
+    }
     resp
 }
-pub fn check(ui: &Ui, area: Rect, id: &str, label: &str, value: &mut bool) {
-    let h = hit(ui, area, id);
-    if h.clicked() {
-        *value = !*value;
-    }
-    let sq = Rect::from_center_size(pos2(area.left() + 9., area.center().y), vec2(17., 17.));
-    fill(ui, sq, 4., if *value { GREEN } else { BG });
-    if *value {
-        glyph(ui, sq.center().x, sq.center().y, "\u{e73e}", 11., DARK);
-    } else {
-        border(ui, sq, 4., if h.hovered() { GREEN } else { DIM });
-    }
-    text(
-        ui,
-        area.left() + 26.,
-        area.center().y - 0.5,
-        label,
-        13.5,
-        MUTE,
-    );
-}
+
 pub fn mark(ui: &Ui, x: f32, y: f32, s: f32) {
+    let pal = p(ui);
     let r = rect(x, y, s, s);
-    fill(ui, r, s * 0.24, GREEN);
+    fill(ui, r, s * 0.28, pal.primary);
     let c = r.center();
-    ui.painter().circle_filled(c, s * 0.125, DARK);
-    let t = Stroke::new(s * 0.07, DARK);
+    ui.painter().circle_filled(c, s * 0.125, pal.on_primary);
+    let t = Stroke::new(s * 0.07, pal.on_primary);
     for (i, j) in [(-1., -1.), (1., -1.), (-1., 1.), (1., 1.)] {
         let q = |a: f32, b: f32| c + vec2(i * s * a, j * s * b);
         ui.painter().add(Shape::line(
@@ -271,10 +584,13 @@ pub fn mark(ui: &Ui, x: f32, y: f32, s: f32) {
         ));
     }
 }
+
 pub fn brand(ui: &Ui, x: f32, y: f32) {
-    mark(ui, x, y, 34.);
-    title(ui, x + 44., y + 15., "WinTapo", 21.5, TXT);
+    let pal = p(ui);
+    mark(ui, x, y, 32.);
+    title(ui, x + 42., y + 16., "WinTapo", 21., pal.on_surface);
 }
+
 pub fn clock() -> time::OffsetDateTime {
     time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc())
 }
@@ -288,4 +604,34 @@ pub fn stamp(t: i64) -> String {
 }
 pub fn datestamp(d: time::Date) -> String {
     format!("{:04}{:02}{:02}", d.year(), d.month() as u8, d.day())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dark_and_light_themes_pin_both_variants() {
+        let ctx = Context::default();
+        setup(&ctx, true);
+        assert_eq!(ctx.theme(), Theme::Dark);
+        assert_eq!(
+            ctx.style_of(Theme::Dark).visuals.window_fill,
+            DARK_PAL.surf_low
+        );
+        assert_eq!(
+            ctx.style_of(Theme::Light).visuals.window_fill,
+            DARK_PAL.surf_low
+        );
+        apply_theme(&ctx, false);
+        assert_eq!(ctx.theme(), Theme::Light);
+        assert_eq!(
+            ctx.style_of(Theme::Dark).visuals.window_fill,
+            LIGHT_PAL.surf_low
+        );
+        assert_eq!(
+            ctx.style_of(Theme::Light).visuals.override_text_color,
+            Some(LIGHT_PAL.on_surface)
+        );
+    }
 }

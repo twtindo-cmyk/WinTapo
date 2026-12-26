@@ -405,6 +405,25 @@ impl Cloud {
         }
     }
 
+    /// Read current `(privacy_enabled, led_enabled)` states without failing on shared-camera denials.
+    pub fn device_state(&self, device_id: &str) -> (Option<bool>, Option<bool>) {
+        let Ok(res) = self.device_raw(
+            device_id,
+            json!({
+                "method": "multipleRequest",
+                "params": {
+                    "requests": [
+                        {"method": "getLensMaskConfig", "params": {"lens_mask": {"name": ["lens_mask_info"]}}},
+                        {"method": "getLedStatus", "params": {"led": {"name": ["config"]}}}
+                    ]
+                }
+            }),
+        ) else {
+            return (None, None);
+        };
+        parse_device_state(&res)
+    }
+
     /// Microphone sample rate in Hz (C210 = 8000, C200/C310 = 16000); cameras ignore the relay's request.
     pub fn mic_rate(&self, device_id: &str) -> Result<u32> {
         let r = self.passthrough(
@@ -417,6 +436,31 @@ impl Cloud {
             .unwrap_or("16");
         Ok(khz.parse::<u32>().unwrap_or(16) * 1000)
     }
+}
+
+fn parse_device_state(res: &Value) -> (Option<bool>, Option<bool>) {
+    let parse_on = |v: &Value| match v.as_str() {
+        Some("on") => Some(true),
+        Some("off") => Some(false),
+        _ => None,
+    };
+    let mut privacy = None;
+    let mut led = None;
+    if let Some(items) = res["result"]["responses"].as_array() {
+        for one in items {
+            if one.get("error_code").map(code_str).as_deref() != Some("0") {
+                continue;
+            }
+            let r = &one["result"];
+            if privacy.is_none() {
+                privacy = parse_on(&r["lens_mask"]["lens_mask_info"]["enabled"]);
+            }
+            if led.is_none() {
+                led = parse_on(&r["led"]["config"]["enabled"]);
+            }
+        }
+    }
+    (privacy, led)
 }
 
 #[cfg(test)]
@@ -511,6 +555,27 @@ mod paging_tests {
             assert!(!absent(status));
         }
         assert!(absent(404));
+    }
+    #[test]
+    fn device_state_parses_owned_and_denied_responses() {
+        let full = json!({
+            "result": {
+                "responses": [
+                    {"error_code": 0, "result": {"lens_mask": {"lens_mask_info": {"enabled": "on"}}}},
+                    {"error_code": 0, "result": {"led": {"config": {"enabled": "off"}}}}
+                ]
+            }
+        });
+        assert_eq!(parse_device_state(&full), (Some(true), Some(false)));
+        let partial = json!({
+            "result": {
+                "responses": [
+                    {"error_code": -40101},
+                    {"error_code": 0, "result": {"led": {"config": {"enabled": "on"}}}}
+                ]
+            }
+        });
+        assert_eq!(parse_device_state(&partial), (None, Some(true)));
     }
     #[test]
     fn permission_failure_not_misread_as_empty_account() {

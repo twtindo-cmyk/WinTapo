@@ -62,7 +62,10 @@ try {
     $env:WT_PASS=[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($cred),$null,$scope))
     $dist=Join-Path $PSScriptRoot 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $name='WinTapo-TV-v0.1.0-alpha.1-arm.apk'
+    Get-ChildItem -LiteralPath $dist -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like 'WinTapo-TV-v0.1.*' } |
+        Remove-Item -Force
+    $name='WinTapo-TV-v0.2.0-arm.apk'
     $apk=Join-Path $dist $name
     Invoke-TvTool $java @('-jar',"$bt\lib\apksigner.jar",'sign','--ks',$store,'--ks-key-alias','wintapotv','--ks-pass','env:WT_PASS','--v4-signing-enabled','false','--out',$apk,"$out\aligned.apk")
     Invoke-TvTool $java @('-jar',"$bt\lib\apksigner.jar",'verify','--verbose','--print-certs',$apk)

@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $apk = (Resolve-Path -LiteralPath 'dist\WinTapo-TV-v0.1.0-alpha.1-arm.apk').Path
+    $apk = (Resolve-Path -LiteralPath 'dist\WinTapo-TV-v0.2.0-arm.apk').Path
     $bt = $env:ANDROID_BUILD_TOOLS
     $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
     $javac = Join-Path $env:JAVA_HOME 'bin\javac.exe'

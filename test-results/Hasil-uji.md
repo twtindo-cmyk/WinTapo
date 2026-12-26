@@ -1,15 +1,24 @@
-# WinTapo 0.1.0 for Windows x64
+# WinTapo v0.2.0 Verification Results
 
-## Release checks
+## Windows x64 Portable (`WinTapo-v0.2.0-Windows-x64-Portable.zip`)
 
-- [Rust tests](cargo-test.txt) cover the viewer and cloud library. 65 passed. The optional network check was excluded from this offline run. Tests include overlapping gateway pages, a replacement camera with an unchanged account total, sync timers, device permissions, media pacing and two languages.
-- Both [normal](ui-release.csv) and [compact](ui-small.csv) UI checks completed 23 of 23 steps using generated footage. They exercise sign-in controls, changing language, turning pages, adding a demo camera, pause, recovery and sign-out in an isolated demo.
-- The [short benchmark](smoke-en-GB.csv) records 14 scenarios. The 1,007-camera scenario used six workers. Final pause returned to zero. The catalogue is synthetic. This does not claim 1,007 concurrent streams.
-- The portable archive was extracted and checked against every entry in its SHA-256 manifest. A silent installation in a temporary folder with spaces was compared byte for byte with the portable files. Its own uninstaller removed the folder. These tests disabled shortcuts and registry writes. [Imported DLLs](dll-imports.txt) were collected from the release executable.
+- [Rust unit tests](cargo-test.txt): **75 passed** (40 `tapo-core` + 35 `wintapo`), 0 failed, 1 opt-in HTTPS transport test ignored. Covers `prefs` (theme/order/pause state round-trip), `capture` (PNG RGB8 + ISO-BMFF H.264 MP4 recorder), `catalog` (drag-swap order, hidden IDs, online-first sorting, 1,007-camera paging), `style` (Dark/Light M3 Expressive pinned variants), `device_state` parsing, gateway pagination, relay framing, audio G.711 A-law/µ-law and bilingual i18n.
+- Release build completed with **0 compiler warnings**.
+- UI checks: both [normal](ui-release.csv) and [compact](ui-small.csv) runs completed **36 of 36** automated steps on isolated synthetic footage, including expandable grid layout (`grid-open-gb`), PNG screenshot capture (`player-shot-gb`), multi-select Ctrl+click, Manage visibility switches, language switching (`English (UK)` / `Bahasa Indonesia`), pause, offline recovery and sign-out.
+- [Short benchmark](smoke-en-GB.csv): **14 scenarios (63 rows)**. Sample private working set:
+  - `enam-sd` (6 active SD feeds): **101.7 MiB** (6 workers, 6 fresh)
+  - `seribu-kamera` (1,007-camera synthetic catalogue): **104.7 MiB** (6 workers, 6 fresh)
+  - `fokus-hd` (single focused HD feed): **90.5 MiB** (1 worker, 1 fresh)
+  - `jeda-akhir` (all paused): **96.1 MiB** (**0 workers**)
+- Portable archive check: confirmed **zero `Setup.exe`** files in `dist/`, verified all **10 ZIP entries** against `SHA256SUMS.txt`, confirmed `UserGuide.html` inside the archive matches the repo byte-for-byte, verified removed strings (`SD  ·  Low memory`, `Tapo Cloud`) are absent from `WinTapo.exe`, and scrubbed local paths/private markers. [Imported DLLs](dll-imports.txt) were collected from the release binary.
+
+## Android TV v0.2.0 (`WinTapo-TV-v0.2.0-arm.apk`)
+
+- Signed with APK Signature Schemes **v2 and v3** (2,716,689 B), ZIP-aligned, `INTERNET` permission only (no storage, camera or mic permissions).
+- Verified both `arm64-v8a` and `armeabi-v7a` native libraries, Leanback launcher intent, JNI exports (`request`, `watch`, `selectStream`), zero leaked local build paths, 2 Rust unit tests, 360 generated H.264 access units (360p & 1080p) plus `Avc.isIdr` assertions, and Java-to-Rust session/switching/cancellation checks.
+- Physical Changhong TV (`redwood` DVB92) playback, `PixelCopy` screenshot, `MediaMuxer` MP4 recording and RAM usage still require on-device testing.
 
 ### Reproduce without signing in
-
-Run the following from a freshly extracted portable package with unused output directory names.
 
 ```powershell
 .\WinTapo.exe --uji-ui normal
@@ -18,17 +27,6 @@ Run the following from a freshly extracted portable package with unused output d
 .\WinTapo.exe --demo 1007
 ```
 
-The CSV fields include seconds, scenario, time within that scenario, catalogue size, workers, fresh streams, accumulated frames, working set, private working set, commit, CPU ticks, processor count and number of HD feeds. Divide private working set bytes by 1,048,576 to obtain MiB. A short sample includes startup and decoder transitions. Use `--uji longer` for longer runs.
-
-## Earlier physical camera tests
-
-These observations came from the development builds on Windows 11 x64 with 8 GB RAM. They were not repeated against a live account for this packaging pass.
-
-- Six remote live feeds reached approximately 14–23 decoded frames per second per camera. The process used 97–109 MiB private working set with five 360p sources and one 720p source. A single focused 1080p feed used 73–84 MiB.
-- C100, C200 and C500 returned 1080p recordings with A-law audio. A shared C520WS returned 1440p recordings. All six active feeds could list clips and start playback.
-- Directional controls were exercised on owned C200 and C500 devices. The C100 is fixed-lens. The LED and privacy settings tested on owned cameras were restored. No write tests were performed on the shared camera.
-- Five owned cameras accepted talk sessions and silent 8 kHz A-law packets. A physical listener still needs to confirm speaker output, clarity and echo. A successful transport test cannot establish those properties.
-
 ## Ringkasan Indonesia
 
-Sebanyak 65 tes Rust lulus. Kedua ukuran jendela lulus 23 langkah uji antarmuka. Simulasi 1.007 kamera hanya memakai enam pemutar pada halaman aktif. Data kamera fisik berasal dari uji sebelumnya. Kualitas suara dari speaker kamera masih memerlukan pendengar di lokasi.
+WinTapo v0.2.0 hanya menyediakan 2 versi: **Windows x64 Portable** dan **Android TV** (versi Setup installer telah dihapus). Sebanyak **75 tes Rust** lulus tanpa warning, uji UI otomatis **36/36** lulus di jendela normal maupun kecil, dan benchmark **14 skenario** lulus (1.007 kamera hanya memakai 6 worker aktif, `jeda-akhir` 0 worker). APK Android TV `v0.2.0` juga lolos seluruh verifikasi signature, ABI, izin `INTERNET` saja, dan tes host; uji langsung di TV fisik masih menunggu.

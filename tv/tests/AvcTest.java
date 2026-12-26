@@ -29,5 +29,8 @@ public class AvcTest {
             if(keys<6||frames!=180) throw new AssertionError("missing samples");
             System.out.println(width+"x"+height+" "+frames+" frames, "+keys+" key frames");
         }
+        if(!Avc.isIdr(new byte[]{0,0,0,1,0x65,1})) throw new AssertionError("IDR not detected");
+        if(Avc.isIdr(new byte[]{0,0,0,1,0x61,1})) throw new AssertionError("P-frame marked as IDR");
+        if(Avc.isIdr(null)) throw new AssertionError("null marked as IDR");
     }
 }

@@ -29,14 +29,19 @@ impl App {
     }
     pub(super) fn player(&mut self, ui: &mut Ui, r: Rect, c: &Camera) {
         let l = self.lang;
-        let pad = if r.width() > 900. { 25. } else { 16. };
+        let pal = p(ui);
+        let pad = if r.width() > 900. { 24. } else { 16. };
         let x = r.left() + pad;
         let end = r.right() - pad;
         let w = end - x;
-        let y = r.top() + 21.;
+        let y = r.top() + 20.;
         let b = r.bottom() - pad;
-        if button(ui, rect(x, y, 39., 39.), "back", "\u{e72b}", "", Neutral)
-            .on_hover_text(l.t("Semua kamera", "All cameras"))
+        if icon_button(ui, rect(x, y, 36., 36.), "back", "\u{e72b}", false, Neutral)
+            .on_hover_text(if self.catalog.picked.is_empty() {
+                l.t("Semua kamera", "All cameras")
+            } else {
+                l.t("Kembali ke pilihan", "Back to selection")
+            })
             .clicked()
         {
             self.focus(None);
@@ -44,45 +49,47 @@ impl App {
         }
         clipped(
             ui,
-            rect(x + 54., y - 6., w - 310., 30.),
+            rect(x + 48., y - 5., w - 292., 28.),
             &self.catalog.name(c, l),
-            22.,
-            TXT,
+            21.,
+            pal.on_surface,
         );
         let shared = if c.shared {
-            l.t("   ·   Dibagikan", "   ·   Shared")
+            l.t("  ·  Dibagikan", "  ·  Shared")
         } else {
             ""
         };
         text(
             ui,
-            x + 54.,
-            y + 34.,
+            x + 48.,
+            y + 31.,
             format!(
-                "{}{shared}   ·   {}",
+                "{}{shared}  ·  {}",
                 c.model,
                 if self.demo {
                     l.t("Demo offline", "Offline demo")
                 } else if self.playing.is_some() {
                     l.t("Rekaman microSD", "microSD recording")
+                } else if self.hd {
+                    "Live HD"
                 } else {
-                    "Tapo Cloud"
+                    "Live SD"
                 }
             ),
             12.,
-            MUTE,
+            pal.on_surf_var,
         );
         if self.playing.is_none() {
-            fill(ui, rect(end - 231., y, 99., 39.), 9., PANEL);
             for (i, label) in ["SD", "HD"].into_iter().enumerate() {
                 let enabled = self.hd == (i == 1);
-                if button(
+                if connected_button(
                     ui,
-                    rect(end - 228. + i as f32 * 47., y + 3., 46., 33.),
+                    rect(end - 222. + i as f32 * 49., y, 47., 36.),
                     label,
-                    "",
                     label,
-                    if enabled { Soft } else { Ghost },
+                    i,
+                    2,
+                    enabled,
                 )
                 .clicked()
                     && !enabled
@@ -94,7 +101,7 @@ impl App {
             }
         } else if button(
             ui,
-            rect(end - 231., y, 99., 39.),
+            rect(end - 222., y, 96., 36.),
             "to-live",
             "",
             l.t("Ke live", "Go live"),
@@ -106,12 +113,12 @@ impl App {
             self.stop_audio();
             self.pause = false;
         }
-        if button(
+        if icon_button(
             ui,
-            rect(end - 123., y, 37., 39.),
+            rect(end - 118., y, 36., 36.),
             "retry",
             "\u{e72c}",
-            "",
+            false,
             Neutral,
         )
         .on_hover_text(l.t("Hubungkan ulang", "Reconnect"))
@@ -121,12 +128,12 @@ impl App {
             self.pause = false;
             self.pool.reset(self.gl.as_deref());
         }
-        if button(
+        if icon_button(
             ui,
-            rect(end - 80., y, 37., 39.),
+            rect(end - 77., y, 36., 36.),
             "pin-focus",
             "\u{e718}",
-            "",
+            self.pinned,
             if self.pinned { Soft } else { Neutral },
         )
         .on_hover_text(l.t("Selalu di atas", "Always on top"))
@@ -134,16 +141,16 @@ impl App {
         {
             self.toggle_pin(ui.ctx());
         }
-        if button(
+        if icon_button(
             ui,
-            rect(end - 37., y, 37., 39.),
+            rect(end - 36., y, 36., 36.),
             "full-focus",
             if self.fullscreen {
                 "\u{e73f}"
             } else {
                 "\u{e740}"
             },
-            "",
+            self.fullscreen,
             Neutral,
         )
         .on_hover_text(l.t("Layar penuh · F11", "Full screen · F11"))
@@ -152,28 +159,34 @@ impl App {
             self.toggle_fullscreen(ui.ctx());
         }
         let stacked = w < 824.;
-        let top = y + 66.;
-        let panel_w = if self.fullscreen || stacked { 0. } else { 238. };
+        let top = y + 60.;
+        let panel_w = if self.fullscreen || stacked { 0. } else { 244. };
         let player_w = w - if panel_w > 0. { panel_w + 16. } else { 0. };
         let strip = if stacked && !self.fullscreen {
-            120.
+            122.
         } else {
             0.
         };
-        let screen = rect(x, top, player_w, b - top - 75. - strip);
-        fill(ui, screen, 12., rgb(5, 9, 11));
-        border(ui, screen, 12., LINE);
+        let screen = rect(x, top, player_w, b - top - 70. - strip);
+        fill(ui, screen, 20., pal.surf_lowest);
+        border(ui, screen, 20., pal.outline_var);
         self.picture(ui, screen, c, true);
+
         let m = self.pool.get(&c.id).map(|j| j.read()).unwrap_or_default();
+        let rec_elapsed = self.pool.get(&c.id).and_then(|j| j.recording_elapsed());
         let ready = m.fresh() && !self.pause && !self.demo;
         let can_talk = ready && self.playing.is_none();
-        let cy = screen.bottom() + 15.;
-        if button(
+
+        // Floating pill transport bar below video stage.
+        let bar = rect(x, screen.bottom() + 12., player_w, 48.);
+        fill(ui, bar, 24., pal.surf_med);
+        let cy = bar.center().y - 17.;
+        if icon_button(
             ui,
-            rect(x, cy, 42., 43.),
+            rect(bar.left() + 8., cy, 34., 34.),
             "play-toggle",
             if self.pause { "\u{e768}" } else { "\u{e769}" },
-            "",
+            self.pause,
             Neutral,
         )
         .on_hover_text(l.t("Jeda atau lanjutkan · Spasi", "Pause or resume · Space"))
@@ -183,13 +196,13 @@ impl App {
         }
         if button(
             ui,
-            rect(x + 50., cy, 123., 43.),
+            rect(bar.left() + 48., cy, 104., 34.),
             "speaker",
             if self.listen { "\u{e767}" } else { "\u{e74f}" },
             if self.listen {
-                l.t("Senyapkan", "Mute")
+                l.t("Senyap", "Mute")
             } else {
-                l.t("Dengarkan", "Listen")
+                l.t("Dengar", "Listen")
             },
             if !ready {
                 Disabled
@@ -210,10 +223,10 @@ impl App {
         } else if self.talk.is_some() {
             l.t("Menyambung…", "Connecting…")
         } else {
-            l.t("Tahan untuk bicara", "Hold to talk")
+            l.t("Tahan bicara", "Hold to talk")
         };
-        let talk_rect = rect(x + 182., cy, 187., 43.);
-        let talk = button(
+        let talk_rect = rect(bar.left() + 158., cy, 148., 34.);
+        let talk = button_rad(
             ui,
             talk_rect,
             "mic",
@@ -226,6 +239,7 @@ impl App {
             } else {
                 Primary
             },
+            if talking { 11. } else { 17. },
         )
         .on_hover_text(l.t(
             "Tahan, tunggu indikator bicara, lalu ucapkan pesan. Lepas untuk berhenti.",
@@ -247,7 +261,82 @@ impl App {
                 self.talk = Some(Talk::begin(cloud, c.id.clone(), ui.ctx().clone()));
             }
         }
-        if player_w >= 500. {
+
+        // Screenshot & Record buttons (also work in Demo for easy verification).
+        let can_cap = m.fresh() && !self.pause;
+        let shot_x = bar.left() + 314.;
+        if icon_button(
+            ui,
+            rect(shot_x, cy, 34., 34.),
+            "player-shot",
+            "\u{e722}",
+            false,
+            if can_cap { Neutral } else { Disabled },
+        )
+        .on_hover_text(l.t("Screenshot ke Desktop (PNG)", "Screenshot to Desktop (PNG)"))
+        .clicked()
+            && can_cap
+        {
+            self.take_screenshot(c);
+        }
+        let rec_w = if rec_elapsed.is_some() { 94. } else { 34. };
+        let rec_r = rect(shot_x + 40., cy, rec_w, 34.);
+        let rec_resp = if can_cap || rec_elapsed.is_some() {
+            hit(ui, rec_r, "player-rec")
+        } else {
+            ui.interact(rec_r, ui.id().with("player-rec"), Sense::hover())
+        }
+        .on_hover_text(if rec_elapsed.is_some() {
+            l.t(
+                "Hentikan rekaman & simpan ke Desktop",
+                "Stop recording & save to Desktop",
+            )
+        } else {
+            l.t("Rekam MP4 ke Desktop", "Record MP4 to Desktop")
+        });
+        let rec_bg = if rec_elapsed.is_some() {
+            pal.err_cont
+        } else if !can_cap {
+            pal.surf_med
+        } else if rec_resp.hovered() {
+            pal.surf_highest
+        } else {
+            pal.sec_cont
+        };
+        fill(
+            ui,
+            rec_r,
+            if rec_elapsed.is_some() { 11. } else { 17. },
+            rec_bg,
+        );
+        if let Some(dur) = rec_elapsed {
+            let secs = dur.as_secs();
+            fill(
+                ui,
+                Rect::from_center_size(pos2(rec_r.left() + 18., rec_r.center().y), vec2(9., 9.)),
+                2.,
+                pal.err,
+            );
+            title(
+                ui,
+                rec_r.left() + 30.,
+                rec_r.center().y,
+                format!("{:02}:{:02}", secs / 60, secs % 60),
+                12.5,
+                pal.on_err_cont,
+            );
+        } else {
+            ui.painter().circle_filled(
+                rec_r.center(),
+                5.5,
+                if can_cap { pal.err } else { pal.outline },
+            );
+        }
+        if (can_cap || rec_elapsed.is_some()) && rec_resp.clicked() {
+            self.toggle_record(c);
+        }
+
+        if player_w >= 540. {
             let info = if self.demo {
                 l.t("Demo tanpa audio", "Silent demo").to_string()
             } else if m.audio_error {
@@ -257,8 +346,16 @@ impl App {
             } else {
                 format!("RAM  {} MiB", self.memory.resident())
             };
-            right(ui, screen.right(), cy + 22., info, 12.5, MUTE);
+            right(
+                ui,
+                bar.right() - 16.,
+                bar.center().y,
+                info,
+                12.,
+                pal.on_surf_var,
+            );
         }
+
         if self.fullscreen {
             return;
         }
@@ -267,8 +364,7 @@ impl App {
         } else {
             rect(end - panel_w, top, panel_w, b - top)
         };
-        fill(ui, panel, 12., PANEL);
-        border(ui, panel, 12., LINE);
+        fill(ui, panel, 20., pal.surf_med);
         let tx = panel.left() + 12.;
         let ty = panel.top() + 12.;
         let pw = if stacked {
@@ -284,17 +380,18 @@ impl App {
         .enumerate()
         {
             let item = if stacked {
-                rect(tx, ty + i as f32 * 42., pw, 37.)
+                rect(tx, ty + i as f32 * 42., pw, 36.)
             } else {
-                rect(tx + i as f32 * (pw + 4.), ty, pw, 36.)
+                rect(tx + i as f32 * (pw + 4.), ty, pw, 34.)
             };
-            if button(
+            if connected_button(
                 ui,
                 item,
                 if i == 0 { "controls-tab" } else { "clips-tab" },
-                "",
                 name,
-                if self.panel == mode { Soft } else { Ghost },
+                i,
+                2,
+                self.panel == mode,
             )
             .clicked()
             {
@@ -305,39 +402,45 @@ impl App {
             }
         }
         let inner = if stacked {
-            rect(tx + 116., ty, panel.width() - 144., panel.height() - 24.)
+            rect(tx + 116., ty, panel.width() - 134., panel.height() - 24.)
         } else {
-            rect(tx + 4., ty + 54., panel.width() - 32., panel.height() - 82.)
+            rect(tx + 2., ty + 48., panel.width() - 28., panel.height() - 72.)
         };
         match self.panel {
             Panel::Controls => self.controls(ui, inner, c, stacked),
             Panel::Clips => self.recordings(ui, inner, c, stacked),
         }
     }
+
     fn controls(&mut self, ui: &mut Ui, r: Rect, c: &Camera, compact: bool) {
         let l = self.lang;
+        let pal = p(ui);
         let x = r.left();
         let y = r.top();
         let disabled = self.demo || self.work.is_some() || self.playing.is_some();
-        let action = if disabled { Disabled } else { Neutral };
         let d = if compact {
             88.
         } else {
-            (r.height() - 212.).clamp(95., 155.)
+            (r.height() - 208.).clamp(96., 148.)
         };
         let center = if compact {
-            pos2(x + 52., r.center().y)
+            pos2(x + 48., r.center().y)
         } else {
-            pos2(r.center().x, y + 35. + d * 0.5)
+            pos2(r.center().x, y + 32. + d * 0.5)
         };
         if !compact {
-            title(ui, x, y + 8., l.t("Arah kamera", "Pan and tilt"), 14., TXT);
+            title(
+                ui,
+                x + 2.,
+                y + 8.,
+                l.t("Arah kamera", "Pan and tilt"),
+                13.,
+                pal.on_surf_var,
+            );
         }
         if c.ptz {
-            ui.painter().circle_filled(center, d * 0.51, BG);
-            ui.painter()
-                .circle_stroke(center, d * 0.51, egui::Stroke::new(1.0f32, LINE));
-            let dim = (d * 0.275).clamp(26., 40.);
+            ui.painter().circle_filled(center, d * 0.5, pal.surf_high);
+            let dim = (d * 0.275).clamp(26., 38.);
             for (icon, dx, dy) in [
                 ("\u{e70e}", 0, 1),
                 ("\u{e70d}", 0, -1),
@@ -345,12 +448,12 @@ impl App {
                 ("\u{e76c}", 1, 0),
             ] {
                 let loc = center + vec2(dx as f32, -dy as f32) * (d * 0.32);
-                if button(
+                if icon_button(
                     ui,
                     Rect::from_center_size(loc, vec2(dim, dim)),
                     icon,
                     icon,
-                    "",
+                    false,
                     if disabled { Disabled } else { Ghost },
                 )
                 .clicked()
@@ -359,65 +462,108 @@ impl App {
                 }
             }
             ui.painter()
-                .circle_filled(center, d * 0.085, if disabled { DIM } else { GREEN });
+                .circle_filled(center, d * 0.11, pal.primary_cont);
+            ui.painter().circle_stroke(
+                center,
+                d * 0.11,
+                egui::Stroke::new(2.0_f32, if disabled { pal.outline } else { pal.primary }),
+            );
+        } else if compact {
+            middle(
+                ui,
+                center,
+                l.t("Lensa tetap", "Fixed lens"),
+                12.,
+                pal.on_surf_var,
+            );
         } else {
-            if compact {
-                middle(ui, center, l.t("Lensa tetap", "Fixed lens"), 12., MUTE);
-            } else {
-                glyph(ui, center.x, center.y - 12., "\u{e714}", 25., MUTE);
-                middle(
-                    ui,
-                    center + vec2(0., 21.),
-                    l.t("Lensa tetap", "Fixed lens"),
-                    13.,
-                    MUTE,
-                );
-            }
+            glyph(
+                ui,
+                center.x,
+                center.y - 12.,
+                "\u{e714}",
+                24.,
+                pal.on_surf_var,
+            );
+            middle(
+                ui,
+                center + vec2(0., 20.),
+                l.t("Lensa tetap", "Fixed lens"),
+                12.5,
+                pal.on_surf_var,
+            );
         }
-        let dy = if compact { y } else { center.y + d * 0.5 + 29. };
-        let left = if compact { x + 117. } else { x };
+
+        let dy = if compact { y } else { center.y + d * 0.5 + 22. };
+        let left = if compact { x + 108. } else { x };
         let width = r.right() - left;
-        for (i, label) in [
-            l.t("Privasi", "Privacy mode"),
-            l.t("Lampu LED", "Status LED"),
+
+        let privacy_on = self.cam_privacy.get(&c.id).copied().unwrap_or(false);
+        let led_on = self.cam_led.get(&c.id).copied().unwrap_or(true);
+        let privacy_sub = if self.cam_privacy.contains_key(&c.id) {
+            if privacy_on {
+                l.t("Lensa tertutup", "Lens closed")
+            } else {
+                l.t("Lensa terbuka", "Lens open")
+            }
+        } else {
+            l.t("Konfirmasi aktif", "Asks before on")
+        };
+        let led_sub = if self.cam_led.contains_key(&c.id) {
+            if led_on {
+                l.t("Indikator nyala", "Indicator on")
+            } else {
+                l.t("Indikator mati", "Indicator off")
+            }
+        } else {
+            l.t("Status lampu", "Indicator light")
+        };
+
+        for (i, (label, sub, is_on)) in [
+            (l.t("Privasi", "Privacy mode"), privacy_sub, privacy_on),
+            (l.t("Lampu LED", "Status LED"), led_sub, led_on),
         ]
         .into_iter()
         .enumerate()
         {
-            let top = dy + i as f32 * if compact { 47. } else { 72. };
-            let buttons = if compact { left + 103. } else { left };
-            let by = if compact { top + 3. } else { top + 22. };
-            let bw = (width - (buttons - left) - 6.) * 0.5;
+            let row_h = if compact { 44. } else { 54. };
+            let row_y = dy + i as f32 * (row_h + 8.);
+            let card = rect(left, row_y, width, row_h);
+            fill(ui, card, 14., pal.surf_high);
             title(
                 ui,
-                left,
-                top + if compact { 18. } else { 7. },
+                card.left() + 12.,
+                card.center().y - if compact { 0. } else { 8. },
                 label,
-                13.5,
-                TXT,
+                12.5,
+                pal.on_surface,
             );
-            for (j, name) in [l.t("Aktifkan", "Turn on"), l.t("Matikan", "Turn off")]
-                .into_iter()
-                .enumerate()
-            {
-                let a = button(
+            if !compact {
+                text(
                     ui,
-                    rect(buttons + j as f32 * (bw + 6.), by, bw, 32.),
-                    &format!("switch-{i}-{j}"),
-                    "",
-                    name,
-                    action,
+                    card.left() + 12.,
+                    card.center().y + 10.,
+                    sub,
+                    10.5,
+                    pal.on_surf_var,
                 );
-                if a.clicked() {
-                    if i == 0 {
-                        self.layer = Layer::Privacy(j == 0);
+            }
+            let sw_r = rect(card.right() - 54., card.center().y - 12., 42., 24.);
+            let resp = m3_switch(ui, sw_r, ("ctrl-sw", i), is_on, !disabled);
+            if resp.clicked() && !disabled {
+                if i == 0 {
+                    // Always confirm turning Privacy mode ON.
+                    if !privacy_on {
+                        self.layer = Layer::Privacy(true);
                     } else {
-                        self.command(ui.ctx(), &c.id, Command::Led(j == 0));
+                        self.command(ui.ctx(), &c.id, Command::Privacy(false));
                     }
+                } else {
+                    self.command(ui.ctx(), &c.id, Command::Led(!led_on));
                 }
             }
         }
-        if !compact && r.bottom() - dy > 180. {
+        if !compact && r.bottom() - dy > 165. {
             let status = if self.demo {
                 l.t(
                     "Kontrol perangkat tersedia setelah login.",
@@ -432,31 +578,40 @@ impl App {
                 )
             } else {
                 l.t(
-                    "Perintah dikirim lewat Tapo Cloud.",
-                    "Commands are sent via Tapo Cloud.",
+                    "Status Privasi & LED dibaca saat kamera dibuka.",
+                    "Reads Privacy & LED state when opened.",
                 )
             };
-            wrap(ui, rect(left, dy + 149., width, 54.), status, 12., MUTE);
+            wrap(
+                ui,
+                rect(left + 2., dy + 132., width - 4., 44.),
+                status,
+                11.,
+                pal.on_surf_var,
+            );
         }
     }
 
     fn recordings(&mut self, ui: &mut Ui, r: Rect, c: &Camera, compact: bool) {
         let l = self.lang;
+        let pal = p(ui);
         if self.demo {
-            wrap(ui,r,l.t("Rekaman dari kartu microSD tersedia setelah login jika kamera mendukung dan memiliki rekaman.","Sign in to view microSD recordings on supported cameras with footage available."),13.,MUTE);
+            wrap(ui,r,l.t("Rekaman dari kartu microSD tersedia setelah login jika kamera mendukung dan memiliki rekaman.","Sign in to view microSD recordings on supported cameras with footage available."),12.5,pal.on_surf_var);
             return;
         }
         let top = r.top();
         let x = r.left();
         let width = if compact { 200. } else { r.width() };
+        let date_bar = rect(x, top, width, 34.);
+        fill(ui, date_bar, 17., pal.surf_high);
         for (next, icon) in [(false, "\u{e76b}"), (true, "\u{e76c}")] {
-            let bx = if next { x + width - 32. } else { x };
+            let bx = if next { x + width - 32. } else { x + 2. };
             let k = if self.work.is_some() || (next && self.date >= self.now.date()) {
                 Disabled
             } else {
-                Neutral
+                Ghost
             };
-            if button(ui, rect(bx, top, 32., 31.), icon, icon, "", k).clicked() {
+            if icon_button(ui, rect(bx, top + 2., 30., 30.), icon, icon, false, k).clicked() {
                 if let Some(date) = if next {
                     self.date.next_day()
                 } else {
@@ -469,14 +624,14 @@ impl App {
         }
         middle(
             ui,
-            pos2(x + width * 0.5, top + 15.),
+            date_bar.center(),
             l.date(self.date),
-            13.,
-            TXT,
+            12.5,
+            pal.on_surface,
         );
         if button(
             ui,
-            rect(x, top + 40., width, 32.),
+            rect(x, top + 42., width, 32.),
             "load-clips",
             "\u{e72c}",
             l.t("Muat rekaman", "Load recordings"),
@@ -493,7 +648,7 @@ impl App {
         let list = if compact {
             rect(x + 215., top, r.width() - 215., r.height())
         } else {
-            rect(x, top + 91., r.width(), r.height() - 91.)
+            rect(x, top + 86., r.width(), r.height() - 86.)
         };
         if let Some(clips) = &self.clips {
             if clips.is_empty() {
@@ -504,8 +659,8 @@ impl App {
                         "Belum ada rekaman di tanggal ini.",
                         "No recordings on this date.",
                     ),
-                    13.,
-                    MUTE,
+                    12.5,
+                    pal.on_surf_var,
                 );
                 return;
             }
@@ -514,18 +669,19 @@ impl App {
             sub.set_clip_rect(list);
             egui::ScrollArea::vertical()
                 .max_height(list.height())
-                .show_rows(&mut sub, 35., clips.len(), |ui, rows| {
+                .show_rows(&mut sub, 38., clips.len(), |ui, rows| {
                     for i in rows {
                         let cl = &clips[i];
-                        let (_, row) = ui.allocate_space(vec2(list.width() - 9., 34.));
+                        let (_, row) = ui.allocate_space(vec2(list.width() - 6., 34.));
                         let active = self.playing == Some((cl.start, cl.end));
-                        let resp = button(
+                        let resp = button_rad(
                             ui,
                             row,
                             &format!("clip-{i}"),
                             "\u{e768}",
                             &format!("{} – {}", stamp(cl.start), stamp(cl.end)),
-                            if active { Soft } else { Ghost },
+                            if active { Soft } else { Neutral },
+                            if active { 17. } else { 11. },
                         );
                         if resp.clicked() {
                             choice = Some((cl.start, cl.end));
@@ -550,8 +706,8 @@ impl App {
                         "Select a date and load recordings.",
                     )
                 },
-                13.,
-                MUTE,
+                12.5,
+                pal.on_surf_var,
             );
         }
     }

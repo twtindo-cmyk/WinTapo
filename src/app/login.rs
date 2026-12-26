@@ -4,6 +4,7 @@ use tapo_core::Verification;
 impl App {
     fn signin_image(&mut self, ui: &Ui, r: Rect) {
         let l = self.lang;
+        let pal = p(ui);
         if self.hero.is_none() {
             if let Some(f) = crate::stream::poster(1) {
                 let im = egui::ColorImage::from_rgb([f.w, f.h], &crate::decode::yuv_to_rgb(&f));
@@ -16,67 +17,67 @@ impl App {
         }
         let bounds = fit(r, 16. / 9.);
         let halo = bounds.expand(10.);
-        fill(ui, halo, 17., rgb(30, 64, 58));
-        border(ui, halo, 17., rgb(46, 92, 81));
+        fill(ui, halo, 24., pal.surf_med);
+        border(ui, halo, 24., pal.outline_var);
         if let Some(texture) = &self.hero {
-            egui::Image::new(texture).rounding(10.).paint_at(ui, bounds);
+            egui::Image::new(texture).rounding(16.).paint_at(ui, bounds);
         }
-        let pill_area = rect(bounds.left() + 14., bounds.top() + 14., 98., 25.);
+        let pill_area = rect(bounds.right() - 108., bounds.top() + 12., 96., 24.);
         pill(
             ui,
             pill_area,
             l.t("Gambar demo", "Demo image"),
-            TXT,
-            Color32::from_black_alpha(178),
+            DARK_PAL.on_surface,
+            Color32::from_black_alpha(180),
         );
-        let b = rect(bounds.left() + 14., bounds.bottom() - 41., 141., 28.);
-        fill(ui, b, 7., Color32::from_black_alpha(180));
-        glyph(ui, b.left() + 17., b.center().y, "\u{e714}", 14., GREEN);
+        let b = rect(bounds.left() + 14., bounds.bottom() - 39., 138., 27.);
+        fill(ui, b, 13.5, Color32::from_black_alpha(180));
+        glyph(
+            ui,
+            b.left() + 16.,
+            b.center().y,
+            "\u{e714}",
+            13.,
+            DARK_PAL.primary,
+        );
         title(
             ui,
-            b.left() + 32.,
+            b.left() + 31.,
             b.center().y,
             l.t("Ruang tamu", "Living room"),
-            13.,
-            TXT,
+            12.5,
+            DARK_PAL.on_surface,
         );
-        let c = rect(bounds.right() - 65., bounds.bottom() - 41., 49., 28.);
-        fill(ui, c, 7., Color32::from_black_alpha(173));
-        middle(ui, c.center(), "C200", 12., TXT);
+        let c = rect(bounds.right() - 62., bounds.bottom() - 39., 48., 27.);
+        fill(ui, c, 13.5, Color32::from_black_alpha(180));
+        middle(ui, c.center(), "C200", 11.5, DARK_PAL.on_surface);
     }
+
     pub(super) fn login(&mut self, ui: &mut Ui, r: Rect) {
+        let pal = p(ui);
         let h = r.height();
         let w = r.width();
         let split = (w * 0.52).min(w - 419.);
         let pad = (split * 0.108).clamp(36., 95.);
         let hero_w = (split - pad * 2.).min(610.);
         let x = (split - hero_w) * 0.5;
-        fill(ui, rect(0., 0., split, h), 0., rgb(15, 33, 33));
-        for iy in 0..(h / 26.) as i32 + 1 {
-            for ix in 0..(split / 26.) as i32 {
-                ui.painter().circle_filled(
-                    pos2(ix as f32 * 26. + 13., iy as f32 * 26. + 13.),
-                    0.9,
-                    rgb(31, 56, 52),
-                );
-            }
-        }
-        line(ui, pos2(split, 0.), pos2(split, h), LINE);
+        fill(ui, rect(0., 0., split, h), 0., pal.surf_low);
+        line(ui, pos2(split, 0.), pos2(split, h), pal.outline_var);
         let top = (h * 0.065).clamp(24., 60.);
         brand(ui, x, top);
-        let sw = (split - x * 2. - 126.).clamp(247., 272.);
-        self.language_switch(ui, rect(split - x - sw, top - 3., sw, 40.));
+        let sw = (split - x * 2. - 126.).clamp(240., 268.);
+        self.language_switch(ui, rect(split - x - sw, top - 1., sw, 36.));
         let l = self.lang;
         let ph = (hero_w * 9. / 16.).min(h * 0.36);
         let y = top + 64. + (h - top - 112. - ph - 153.).max(0.) * 0.4;
-        let fs = if split > 560. { 34. } else { 28. };
+        let fs = if split > 560. { 33. } else { 27. };
         title(
             ui,
             x,
             y + 12.,
             l.t("Rumah dalam pantauan,", "Keep an eye on home,"),
             fs,
-            TXT,
+            pal.on_surface,
         );
         title(
             ui,
@@ -84,21 +85,21 @@ impl App {
             y + 12. + fs * 1.22,
             l.t("dari mana saja.", "wherever you are."),
             fs,
-            GREEN,
+            pal.primary,
         );
         let a = rect(x + 10., y + fs * 2.2 + 40., hero_w - 20., ph);
         self.signin_image(ui, a);
-        glyph(ui, x + 8., h - top - 2., "\u{e753}", 16., GREEN);
+        glyph(ui, x + 8., h - top - 2., "\u{e753}", 15., pal.primary);
         text(
             ui,
             x + 25.,
             h - top - 2.,
             l.t(
-                "Akses cloud  ·  Video sesuai kebutuhan",
-                "Cloud access  ·  Video on demand",
+                "Portable Windows  ·  Video sesuai kebutuhan",
+                "Portable Windows  ·  Video on demand",
             ),
-            13.5,
-            MUTE,
+            13.,
+            pal.on_surf_var,
         );
         let cw = (w - split - 88.).clamp(300., 390.);
         let x = split + (w - split - cw) * 0.5;
@@ -118,13 +119,13 @@ impl App {
             } else {
                 l.t("Masuk ke Tapo", "Sign in to Tapo")
             },
-            30.,
-            TXT,
+            28.,
+            pal.on_surface,
         );
         text(
             ui,
             x,
-            y + 61.,
+            y + 59.,
             if push {
                 l.t(
                     "Masukkan kode dari aplikasi Tapo.",
@@ -141,10 +142,10 @@ impl App {
                     "Use the TP-Link ID linked to your cameras.",
                 )
             },
-            14.,
-            MUTE,
+            13.5,
+            pal.on_surf_var,
         );
-        let mut content = ui.new_child(egui::UiBuilder::new().max_rect(rect(x, y + 77., cw, 350.)));
+        let mut content = ui.new_child(egui::UiBuilder::new().max_rect(rect(x, y + 77., cw, 355.)));
         if busy || self.kit.is_some() {
             content.disable();
         }
@@ -156,8 +157,8 @@ impl App {
                 x,
                 y + 92.,
                 l.t("Email TP-Link ID", "TP-Link ID email address"),
-                13.,
-                TXT,
+                12.5,
+                pal.on_surface,
             );
             let email = entry(
                 inner,
@@ -168,7 +169,14 @@ impl App {
                 false,
                 "\u{e715}",
             );
-            title(ui, x, y + 170., l.t("Kata sandi", "Password"), 13., TXT);
+            title(
+                ui,
+                x,
+                y + 170.,
+                l.t("Kata sandi", "Password"),
+                12.5,
+                pal.on_surface,
+            );
             let pw = entry(
                 inner,
                 rect(x, y + 185., cw, 42.),
@@ -184,34 +192,36 @@ impl App {
             if pw.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 submitted = true;
             }
-            text(ui, x, y + 254., l.t("Kode 2FA", "2FA code"), 13.5, TXT);
-            let group = rect(x + cw - 216., y + 237., 216., 34.);
-            fill(ui, group, 9., BG);
-            border(ui, group, 9., LINE);
-            for (method, id, label, left, width) in [
+            text(
+                ui,
+                x,
+                y + 254.,
+                l.t("Kode 2FA", "2FA code"),
+                13.,
+                pal.on_surface,
+            );
+            for (i, (method, id, label, left, width)) in [
                 (
                     Verification::App,
                     "via-app",
                     l.t("Aplikasi Tapo", "Tapo app"),
-                    3.,
-                    123.,
+                    0.,
+                    124.,
                 ),
-                (Verification::Email, "via-email", "Email", 128., 85.),
-            ] {
+                (Verification::Email, "via-email", "Email", 127., 85.),
+            ]
+            .into_iter()
+            .enumerate()
+            {
                 let selected = self.verification == method;
-                if button(
+                if connected_button(
                     ui,
-                    rect(group.left() + left, group.top() + 3., width, 28.),
+                    rect(x + cw - 212. + left, y + 238., width, 32.),
                     id,
-                    "",
                     label,
-                    if selected {
-                        Soft
-                    } else if busy {
-                        Disabled
-                    } else {
-                        Ghost
-                    },
+                    i,
+                    2,
+                    selected,
                 )
                 .clicked()
                     && !busy
@@ -221,28 +231,40 @@ impl App {
                     self.login_error = EMPTY;
                 }
             }
-            check(
+            text(
                 inner,
-                rect(x, y + 276., cw, 24.),
-                "remember",
+                x,
+                y + 292.,
                 l.t(
                     "Ingat sesi di laptop ini",
                     "Keep me signed in on this laptop",
                 ),
-                &mut self.remember,
+                13.,
+                pal.on_surf_var,
             );
+            if m3_switch(
+                inner,
+                rect(x + cw - 42., y + 280., 42., 24.),
+                "remember",
+                self.remember,
+                !busy,
+            )
+            .clicked()
+            {
+                self.remember = !self.remember;
+            }
         } else {
             title(
                 ui,
                 x,
                 y + 111.,
                 l.t("Kode verifikasi", "Verification code"),
-                14.,
-                TXT,
+                13.5,
+                pal.on_surface,
             );
             let code = entry(
                 inner,
-                rect(x, y + 133., cw, 46.),
+                rect(x, y + 133., cw, 44.),
                 "code",
                 &mut self.code,
                 if push {
@@ -258,7 +280,7 @@ impl App {
             }
             if button(
                 inner,
-                rect(x, y + 199., 150., 34.),
+                rect(x, y + 197., 140., 34.),
                 "cancelcode",
                 "\u{e72b}",
                 l.t("Kembali", "Back"),
@@ -275,20 +297,20 @@ impl App {
             } else {
                 l.t("Periksa folder spam dan gunakan kode terbaru. Tunggu 10 menit sebelum meminta kode baru.", "Check your junk folder and use the latest code. Wait 10 minutes before requesting another.")
             };
-            wrap(ui, rect(x, y + 244., cw, 51.), hint, 13., MUTE);
+            wrap(ui, rect(x, y + 244., cw, 51.), hint, 12.5, pal.on_surf_var);
         }
         if self.login_error != EMPTY {
             wrap(
                 ui,
-                rect(x, y + 301., cw, 36.),
+                rect(x, y + 306., cw, 32.),
                 l.msg(self.login_error),
-                13.,
-                RED,
+                12.5,
+                pal.err,
             );
         }
         let btn = button(
             inner,
-            rect(x, y + 338., cw, 45.),
+            rect(x, y + 340., cw, 44.),
             "sign",
             "",
             if busy {
@@ -335,7 +357,7 @@ impl App {
         if busy {
             if button(
                 ui,
-                rect(x, y + 396., cw, 42.),
+                rect(x, y + 396., cw, 40.),
                 "cancel",
                 "",
                 l.t("Batalkan", "Cancel"),
@@ -384,7 +406,7 @@ impl App {
         } else if !mfa
             && button(
                 ui,
-                rect(x, y + 396., cw, 42.),
+                rect(x, y + 396., cw, 40.),
                 "demo",
                 "\u{e8a9}",
                 l.t("Coba demo offline", "Try the offline demo"),
@@ -394,7 +416,7 @@ impl App {
         {
             self.enter_demo(12);
         }
-        glyph(ui, x + 7., y + 462., "\u{e72e}", 13., DIM);
-        wrap(ui,rect(x+22.,y+452.,cw-22.,48.),l.t("Klien independen. Kata sandi tidak disimpan. Sesi opsional dilindungi Windows Credential Manager.","Independent client. Your password is never saved. Optional sessions are stored in Windows Credential Manager."),12.,MUTE);
+        glyph(ui, x + 7., y + 462., "\u{e72e}", 12.5, pal.outline);
+        wrap(ui,rect(x+22.,y+452.,cw-22.,48.),l.t("Klien independen. Kata sandi tidak disimpan. Sesi opsional dilindungi Windows Credential Manager.","Independent client. Your password is never saved. Optional sessions are stored in Windows Credential Manager."),11.5,pal.on_surf_var);
     }
 }

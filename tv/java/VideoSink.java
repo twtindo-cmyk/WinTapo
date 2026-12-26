@@ -2,18 +2,27 @@ package io.wintapo.tv;
 
 import android.media.MediaCodec;
 import android.media.MediaFormat;
+import android.media.MediaMuxer;
 import android.os.SystemClock;
 import android.view.Surface;
-import java.nio.ByteBuffer;
+import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 
 // MediaCodec writes directly to the TV's Surface. No RGBA frames cross JNI.
 final class VideoSink implements AutoCloseable {
     private final Surface surface;
     private final Runnable firstPicture;
     private final MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
+    private final MediaCodec.BufferInfo recInfo=new MediaCodec.BufferInfo();
+    private final Object recLock=new Object();
     private final Avc avc=new Avc();
     private MediaCodec codec;
+    private MediaMuxer muxer;
+    private File recFile;
+    private int recTrack=-1;
+    private boolean recWaitingIdr,recStarted;
+    private long recStartUs=-1,lastRecUs=-1,recStartMs;
     private long lastPicture=SystemClock.elapsedRealtime(), nextUs, previous=-1;
     private boolean showing;
     volatile boolean stopped;
@@ -21,6 +30,105 @@ final class VideoSink implements AutoCloseable {
     VideoSink(Surface surface, Runnable firstPicture) {
         this.surface=surface;
         this.firstPicture=firstPicture;
+    }
+
+    boolean startRecording(File target) {
+        synchronized(recLock) {
+            abortRecordingLocked();
+            try {
+                if(target.exists()) target.delete();
+                muxer=new MediaMuxer(target.getAbsolutePath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+                recFile=target;
+                recTrack=-1;
+                recWaitingIdr=true;
+                recStarted=false;
+                recStartUs=-1;
+                lastRecUs=-1;
+                recStartMs=SystemClock.elapsedRealtime();
+                return true;
+            } catch(IOException | RuntimeException ignored) {
+                abortRecordingLocked();
+                return false;
+            }
+        }
+    }
+
+    boolean isRecording() {
+        synchronized(recLock) { return muxer!=null; }
+    }
+
+    long recordingElapsedMs() {
+        synchronized(recLock) {
+            return muxer==null?0:Math.max(0,SystemClock.elapsedRealtime()-recStartMs);
+        }
+    }
+
+    File stopRecording() {
+        synchronized(recLock) {
+            if(muxer==null) return null;
+            MediaMuxer m=muxer;
+            File f=recFile;
+            boolean ok=recStarted;
+            muxer=null;
+            recFile=null;
+            recTrack=-1;
+            recWaitingIdr=false;
+            recStarted=false;
+            if(ok) {
+                try { m.stop(); } catch(RuntimeException ignored) { ok=false; }
+            }
+            try { m.release(); } catch(RuntimeException ignored) {}
+            if(ok && f!=null && f.exists() && f.length()>0) return f;
+            if(f!=null) f.delete();
+            return null;
+        }
+    }
+
+    private void abortRecordingLocked() {
+        if(muxer!=null) {
+            MediaMuxer m=muxer;
+            File f=recFile;
+            boolean started=recStarted;
+            muxer=null;
+            recFile=null;
+            recTrack=-1;
+            recWaitingIdr=false;
+            recStarted=false;
+            if(started) {
+                try { m.stop(); } catch(RuntimeException ignored) {}
+            }
+            try { m.release(); } catch(RuntimeException ignored) {}
+            if(f!=null) f.delete();
+        }
+    }
+
+    private void recordFrame(byte[] data, long nowUs) {
+        synchronized(recLock) {
+            if(muxer==null) return;
+            try {
+                boolean idr=Avc.isIdr(data);
+                if(recWaitingIdr) {
+                    if(!idr) return;
+                    avc.key(data);
+                    if(avc.sps==null || avc.pps==null) return;
+                    MediaFormat fmt=MediaFormat.createVideoFormat("video/avc",avc.width,avc.height);
+                    fmt.setByteBuffer("csd-0",ByteBuffer.wrap(avc.sps));
+                    fmt.setByteBuffer("csd-1",ByteBuffer.wrap(avc.pps));
+                    recTrack=muxer.addTrack(fmt);
+                    muxer.start();
+                    recStarted=true;
+                    recWaitingIdr=false;
+                    recStartUs=nowUs;
+                    lastRecUs=-1;
+                }
+                long ptsUs=Math.max(lastRecUs+1,nowUs-recStartUs);
+                lastRecUs=ptsUs;
+                recInfo.set(0,data.length,ptsUs,idr?MediaCodec.BUFFER_FLAG_KEY_FRAME:0);
+                muxer.writeSampleData(recTrack,ByteBuffer.wrap(data),recInfo);
+            } catch(RuntimeException ignored) {
+                abortRecordingLocked();
+            }
+        }
     }
 
     private void drain() {
@@ -58,6 +166,7 @@ final class VideoSink implements AutoCloseable {
             if(delta<0 || delta>200000 || Math.abs(nextUs-now)>175000) nextUs=now;
             else nextUs+=delta;
             if(nextUs>now) SystemClock.sleep((nextUs-now)/1000);
+            recordFrame(data,nextUs);
             drain();
             for(int retry=0;retry<12 && !stopped;retry++) {
                 int i=codec.dequeueInputBuffer(10000);
@@ -76,6 +185,7 @@ final class VideoSink implements AutoCloseable {
 
     @Override public void close() {
         stopped=true;
+        synchronized(recLock) { abortRecordingLocked(); }
         if(codec!=null) {
             try { codec.stop(); } catch(RuntimeException ignored) {}
             try { codec.release(); } catch(RuntimeException ignored) {}

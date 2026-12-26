@@ -26,8 +26,8 @@ fn main() {
         r#"
 1 ICON "app.ico"
 1 VERSIONINFO
- FILEVERSION 0,1,0,0
- PRODUCTVERSION 0,1,0,0
+ FILEVERSION 0,2,0,0
+ PRODUCTVERSION 0,2,0,0
  FILETYPE 1
 BEGIN
   BLOCK "StringFileInfo"
@@ -36,8 +36,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "WinTapo - Tapo Cameras for Windows\0"
       VALUE "ProductName", "WinTapo\0"
-      VALUE "FileVersion", "0.1.0\0"
-      VALUE "ProductVersion", "0.1.0\0"
+      VALUE "FileVersion", "0.2.0\0"
+      VALUE "ProductVersion", "0.2.0\0"
       VALUE "InternalName", "WinTapo\0"
       VALUE "OriginalFilename", "WinTapo.exe\0"
     END

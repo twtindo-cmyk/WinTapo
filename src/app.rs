@@ -1,14 +1,18 @@
 use crate::i18n::{Lang, Msg, Notice, AUTO_SYNC, EMPTY};
 use crate::{
+    capture,
     catalog::{demo_cameras, Catalog},
     cloud::{self, Action, Command, Reply},
+    prefs::{self, ThemeMode},
     stream::{Phase, Pool, Source},
     style::{self as st, Kind::*},
     talk::Talk,
-    vault,
+    vault, visibility,
 };
-use egui::{pos2, vec2, Color32, Context, Rect, Ui, ViewportCommand};
+use egui::{pos2, vec2, Color32, Context, CursorIcon, Pos2, Rect, Sense, Ui, ViewportCommand};
 use std::{
+    collections::{BTreeSet, HashMap, HashSet},
+    path::PathBuf,
     sync::{
         mpsc::{Receiver, TryRecvError},
         Arc,
@@ -47,6 +51,7 @@ fn catalogue_sync_intervals() {
 pub(crate) enum Layer {
     None,
     Add,
+    Manage,
     Options,
     Events,
     SignOut,
@@ -66,6 +71,9 @@ pub struct App {
     work: Option<Receiver<Reply>>,
     busy_note: Msg,
     pub(crate) lang: Lang,
+    pub(crate) theme_mode: ThemeMode,
+    theme_dark: bool,
+    last_theme_check: Instant,
     settings_warning: bool,
     email: String,
     password: Zeroizing<String>,
@@ -79,8 +87,11 @@ pub struct App {
     pub(crate) catalog: Catalog,
     pub(crate) pool: Pool,
     pub(crate) size: usize,
+    pub(crate) grid_menu_open: bool,
     pub(crate) hd: bool,
     pub(crate) pause: bool,
+    pub(crate) remember_paused: bool,
+    pub(crate) paused_cams: BTreeSet<String>,
     minimized: bool,
     listen: bool,
     talk: Option<Talk>,
@@ -89,6 +100,7 @@ pub struct App {
     pub(crate) panel: Panel,
     pub(crate) layer: Layer,
     popup: Option<(Notice, Instant)>,
+    popup_text: Option<(String, Instant)>,
     date: time::Date,
     clips: Option<Vec<Clip>>,
     playing: Option<(i64, i64)>,
@@ -100,8 +112,17 @@ pub struct App {
     auto_refresh: bool,
     pinned: bool,
     was_focused: bool,
-    known_ptz: std::collections::HashMap<String, bool>,
-    probed_ptz: std::collections::HashSet<String>,
+    known_ptz: HashMap<String, bool>,
+    probed_ptz: HashSet<String>,
+    cam_privacy: HashMap<String, bool>,
+    cam_led: HashMap<String, bool>,
+    state_queried: HashSet<String>,
+    drag_src: Option<String>,
+    drag_over: Option<String>,
+    drag_from_sidebar: bool,
+    tile_last_pos: HashMap<String, Pos2>,
+    tile_anim: HashMap<String, (Pos2, Pos2, Instant)>,
+    pub(crate) capture_dir: PathBuf,
 }
 impl App {
     pub fn new(
@@ -110,8 +131,23 @@ impl App {
         kit: Option<crate::testkit::Kit>,
         lang: Lang,
     ) -> Self {
-        st::setup(&cc.egui_ctx);
         let isolated = demo.is_some() || kit.is_some();
+        let theme_mode = if isolated {
+            ThemeMode::Dark
+        } else {
+            prefs::load_theme()
+        };
+        let theme_dark = theme_mode.is_dark(prefs::windows_prefers_light());
+        st::setup(&cc.egui_ctx, theme_dark);
+        let remember_paused = if isolated {
+            false
+        } else {
+            prefs::load_remember_paused()
+        };
+        let capture_dir = kit
+            .as_ref()
+            .map(|k| k.output_dir())
+            .unwrap_or_else(prefs::desktop_dir);
         let remembered = !isolated && vault::load().is_some();
         let now = st::clock();
         let mut a = Self {
@@ -122,6 +158,9 @@ impl App {
             work: None,
             busy_note: EMPTY,
             lang,
+            theme_mode,
+            theme_dark,
+            last_theme_check: Instant::now(),
             settings_warning: false,
             email: String::new(),
             password: Zeroizing::default(),
@@ -135,8 +174,11 @@ impl App {
             catalog: Catalog::default(),
             pool: Pool::default(),
             size: 6,
+            grid_menu_open: false,
             hd: true,
             pause: false,
+            remember_paused,
+            paused_cams: BTreeSet::new(),
             minimized: false,
             listen: false,
             talk: None,
@@ -145,6 +187,7 @@ impl App {
             panel: Panel::Controls,
             layer: Layer::None,
             popup: None,
+            popup_text: None,
             date: now.date(),
             clips: None,
             playing: None,
@@ -158,6 +201,15 @@ impl App {
             was_focused: true,
             known_ptz: Default::default(),
             probed_ptz: Default::default(),
+            cam_privacy: Default::default(),
+            cam_led: Default::default(),
+            state_queried: Default::default(),
+            drag_src: None,
+            drag_over: None,
+            drag_from_sidebar: false,
+            tile_last_pos: Default::default(),
+            tile_anim: Default::default(),
+            capture_dir,
         };
         if let Some(n) = demo {
             a.enter_demo(n);
@@ -235,7 +287,130 @@ impl App {
         self.code = Zeroizing::default();
     }
     fn note(&mut self, n: impl Into<Notice>) {
+        self.popup_text = None;
         self.popup = Some((n.into(), Instant::now()));
+    }
+    pub(crate) fn note_text(&mut self, msg: String) {
+        self.popup = None;
+        self.popup_text = Some((msg, Instant::now()));
+    }
+    pub(crate) fn set_theme_mode(&mut self, ctx: &Context, mode: ThemeMode) {
+        self.theme_mode = mode;
+        let dark = mode.is_dark(prefs::windows_prefers_light());
+        if dark != self.theme_dark {
+            self.theme_dark = dark;
+            st::apply_theme(ctx, dark);
+        }
+        if !self.demo && self.kit.is_none() {
+            let _ = prefs::save_theme(mode);
+        }
+        ctx.request_repaint();
+    }
+    pub(crate) fn is_cam_paused(&self, id: &str) -> bool {
+        !self.paused_cams.is_empty() && self.paused_cams.contains(&visibility::key(id))
+    }
+    pub(crate) fn toggle_cam_pause(&mut self, id: &str) {
+        let k = visibility::key(id);
+        if !self.paused_cams.remove(&k) {
+            self.paused_cams.insert(k);
+        }
+        if self.remember_paused && !self.demo && self.kit.is_none() {
+            let _ = prefs::save_paused(&self.paused_cams);
+        }
+    }
+    pub(crate) fn set_remember_paused(&mut self, remember: bool) {
+        self.remember_paused = remember;
+        if !self.demo && self.kit.is_none() {
+            let _ = prefs::save_remember_paused(remember);
+            if remember {
+                let _ = prefs::save_paused(&self.paused_cams);
+            } else {
+                let _ = prefs::save_paused(&BTreeSet::new());
+            }
+        }
+    }
+    pub(crate) fn swap_cameras(&mut self, src_id: &str, dst_id: &str) {
+        if self.catalog.swap_order(src_id, dst_id, self.size) {
+            if !self.demo && self.kit.is_none() {
+                let _ = prefs::save_order(&self.catalog.order);
+            }
+            self.tile_anim.clear();
+        }
+    }
+    pub(crate) fn reset_camera_order(&mut self) {
+        self.catalog.reset_order(self.size);
+        if !self.demo && self.kit.is_none() {
+            let _ = prefs::save_order(&[]);
+        }
+        self.tile_anim.clear();
+        self.note(Msg("Urutan kamera dikembalikan.", "Camera order reset."));
+    }
+    pub(crate) fn take_screenshot(&mut self, c: &Camera) {
+        let Some(frame) = self.pool.get(&c.id).and_then(|j| j.latest_frame()) else {
+            self.note(Msg(
+                "Tunggu gambar tampil untuk mengambil screenshot.",
+                "Wait for video before taking a screenshot.",
+            ));
+            return;
+        };
+        let name = self.catalog.name(c, self.lang).to_string();
+        match capture::save_png(&self.capture_dir, &name, &frame) {
+            Ok(path) => {
+                let file = path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("screenshot.png");
+                let msg = match self.lang {
+                    Lang::Id => format!("Screenshot disimpan ke Desktop: {file}"),
+                    Lang::EnGb => format!("Screenshot saved to Desktop: {file}"),
+                };
+                self.note_text(msg);
+            }
+            Err(_) => self.note(Msg(
+                "Gagal menyimpan screenshot.",
+                "Could not save screenshot.",
+            )),
+        }
+    }
+    pub(crate) fn toggle_record(&mut self, c: &Camera) {
+        let Some(job) = self.pool.get(&c.id) else {
+            self.note(Msg(
+                "Video belum aktif untuk direkam.",
+                "Video is not playing yet.",
+            ));
+            return;
+        };
+        if job.recording_elapsed().is_some() {
+            if let Some(path) = job.stop_recording() {
+                let file = path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("recording.mp4");
+                let msg = match self.lang {
+                    Lang::Id => format!("Rekaman MP4 disimpan ke Desktop: {file}"),
+                    Lang::EnGb => format!("Recording saved to Desktop: {file}"),
+                };
+                self.note_text(msg);
+            } else {
+                self.note(Msg(
+                    "Menunggu keyframe berikutnya; tidak ada video yang direkam.",
+                    "No video frames recorded yet.",
+                ));
+            }
+            return;
+        }
+        let name = self.catalog.name(c, self.lang).to_string();
+        let path = capture::unique_capture_path(&self.capture_dir, &name, "mp4");
+        match job.start_recording(path) {
+            Ok(()) => self.note(Msg(
+                "Merekam ke Desktop (MP4)…",
+                "Recording to Desktop (MP4)…",
+            )),
+            Err(_) => self.note(Msg(
+                "Gagal memulai perekaman.",
+                "Could not start recording.",
+            )),
+        }
     }
     pub(crate) fn set_language(&mut self, ctx: &Context, lang: Lang) {
         if lang == self.lang {
@@ -252,28 +427,18 @@ impl App {
     }
     /// Both native names remain visible even when the current language is unfamiliar.
     fn language_switch(&mut self, ui: &Ui, r: Rect) {
-        st::fill(ui, r, 10., st::BG);
-        st::border(ui, r, 10., st::LINE);
-        let w = r.width() - 8.;
-        let split = w * 0.55;
+        let w = r.width();
+        let split = (w - 3.) * 0.54;
         for (i, lang) in [Lang::Id, Lang::EnGb].into_iter().enumerate() {
             let (left, width) = if i == 0 {
                 (0., split)
             } else {
-                (split + 1., w - split - 1.)
+                (split + 3., w - split - 3.)
             };
-            let rect = st::rect(r.left() + 4. + left, r.top() + 4., width, r.height() - 8.);
-            let selected = self.lang == lang;
-            if st::button(
-                ui,
-                rect,
-                lang.code(),
-                "",
-                lang.label(),
-                if selected { Soft } else { Ghost },
-            )
-            .on_hover_text(format!("{}  ·  Ctrl+L", lang.label()))
-            .clicked()
+            let rect = st::rect(r.left() + left, r.top(), width, r.height());
+            if st::connected_button(ui, rect, lang.code(), lang.label(), i, 2, self.lang == lang)
+                .on_hover_text(format!("{}  ·  Ctrl+L", lang.label()))
+                .clicked()
             {
                 self.set_language(ui.ctx(), lang);
             }
@@ -316,6 +481,21 @@ impl App {
                 self.clear_inputs();
                 self.hero = None;
                 self.account = Some(c);
+                match visibility::load() {
+                    Ok(hidden) => self.catalog.hidden = hidden,
+                    Err(_) => self.note(Msg(
+                        "Daftar kamera tersembunyi gagal dibaca.",
+                        "Could not load hidden cameras.",
+                    )),
+                }
+                if let Ok(order) = prefs::load_order() {
+                    self.catalog.order = order;
+                }
+                if self.remember_paused {
+                    if let Ok(paused) = prefs::load_paused() {
+                        self.paused_cams = paused;
+                    }
+                }
                 self.apply_list(cams);
             }
             Reply::Cameras(cams) => {
@@ -332,6 +512,7 @@ impl App {
                 if self.catalog.selected.as_ref() == Some(&id) {
                     match cmd {
                         Command::Privacy(on) => {
+                            self.cam_privacy.insert(id.clone(), on);
                             self.pause = on;
                             self.stop_audio();
                             self.pool.reset(self.gl.as_deref());
@@ -344,11 +525,14 @@ impl App {
                                 Msg("Privasi dinonaktifkan.", "Privacy mode is off.")
                             });
                         }
-                        Command::Led(on) => self.note(if on {
-                            Msg("Lampu indikator aktif.", "Status LED is on.")
-                        } else {
-                            Msg("Lampu indikator mati.", "Status LED is off.")
-                        }),
+                        Command::Led(on) => {
+                            self.cam_led.insert(id.clone(), on);
+                            self.note(if on {
+                                Msg("Lampu indikator aktif.", "Status LED is on.")
+                            } else {
+                                Msg("Lampu indikator mati.", "Status LED is off.")
+                            })
+                        }
                         Command::Move(_, _) => (),
                     }
                 }
@@ -365,6 +549,14 @@ impl App {
                 }
             }
             Reply::Ptz(_, None) => (),
+            Reply::State(id, privacy, led) => {
+                if let Some(p) = privacy {
+                    self.cam_privacy.insert(id.clone(), p);
+                }
+                if let Some(led) = led {
+                    self.cam_led.insert(id, led);
+                }
+            }
             Reply::Alerts(history) => self.alerts = Some(history),
             Reply::Failed(e) => {
                 if self.account.is_none() {
@@ -396,6 +588,57 @@ impl App {
         self.reset_player();
         self.catalog.focus(id, self.size);
     }
+    fn toggle_pick(&mut self, id: &str) {
+        if self.catalog.selected.is_some() {
+            self.reset_player();
+        }
+        self.catalog.toggle_pick(id, self.size);
+    }
+
+    fn show_all(&mut self) {
+        if self.catalog.selected.is_some() {
+            self.reset_player();
+        }
+        self.catalog.query.clear();
+        self.catalog.clear_selection(self.size);
+    }
+
+    fn set_hidden(&mut self, id: &str, hide: bool) {
+        use crate::visibility;
+        let local = !self.demo && self.kit.is_none();
+        let update = || -> std::io::Result<_> {
+            let mut hidden = if local {
+                visibility::load()?
+            } else {
+                self.catalog.hidden.clone()
+            };
+            let key = visibility::key(id);
+            if hide {
+                hidden.insert(key);
+            } else {
+                hidden.remove(&key);
+            }
+            if local {
+                visibility::save(&hidden)?;
+            }
+            Ok(hidden)
+        };
+        let Ok(hidden) = update() else {
+            self.note(Msg(
+                "Gagal menyimpan pengaturan kamera.",
+                "Could not save camera visibility.",
+            ));
+            return;
+        };
+        self.catalog.hidden = hidden;
+        let focused = self.catalog.selected.is_some();
+        self.catalog.apply_filter(self.size);
+        if focused && self.catalog.selected.is_none() {
+            let layer = self.layer;
+            self.reset_player();
+            self.layer = layer;
+        }
+    }
     fn logout(&mut self, ctx: &Context) {
         self.pool.reset(self.gl.as_deref());
         if !self.demo && self.remembered {
@@ -417,8 +660,16 @@ impl App {
         self.catalog = Catalog::default();
         self.known_ptz.clear();
         self.probed_ptz.clear();
+        self.cam_privacy.clear();
+        self.cam_led.clear();
+        self.state_queried.clear();
+        self.paused_cams.clear();
+        self.drag_src = None;
+        self.drag_over = None;
+        self.grid_menu_open = false;
         self.reset_player();
         self.popup = None;
+        self.popup_text = None;
         self.clear_inputs();
         self.remember = false;
         if self.fullscreen {
@@ -457,6 +708,9 @@ impl App {
             .enumerate()
             .filter_map(|(index, &n)| {
                 let c = &self.catalog.cameras[n];
+                if !focused && self.is_cam_paused(&c.id) {
+                    return None;
+                }
                 let hd = (focused && self.hd) || index < test_hd;
                 let offline = c.online == Some(false);
                 let active = self.pool.get(&c.id).filter(|j| {
@@ -484,7 +738,7 @@ impl App {
             .collect();
         self.pool.sync(
             &requested,
-            self.size,
+            self.catalog.capacity(self.size),
             self.account.as_ref(),
             self.gl.as_deref(),
             Some(ctx),
@@ -500,6 +754,8 @@ impl App {
     fn escape(&mut self, ctx: &Context) {
         if self.layer != Layer::None {
             self.layer = Layer::None;
+        } else if self.grid_menu_open {
+            self.grid_menu_open = false;
         } else if self.fullscreen {
             self.toggle_fullscreen(ctx);
         } else if self.playing.is_some() {
@@ -511,6 +767,8 @@ impl App {
         } else if !self.catalog.query.is_empty() {
             self.catalog.query.clear();
             self.catalog.apply_filter(self.size);
+        } else if !self.catalog.picked.is_empty() {
+            self.show_all();
         }
     }
     fn pause_toggle(&mut self) {
@@ -595,6 +853,18 @@ impl eframe::App for App {
             self.memory = crate::testkit::usage();
             self.now = st::clock();
         }
+        if !self.demo
+            && self.kit.is_none()
+            && self.theme_mode == ThemeMode::System
+            && self.last_theme_check.elapsed() >= Duration::from_secs(2)
+        {
+            self.last_theme_check = Instant::now();
+            let dark = !prefs::windows_prefers_light();
+            if dark != self.theme_dark {
+                self.theme_dark = dark;
+                st::apply_theme(ctx, dark);
+            }
+        }
         if let Some(mut kit) = self.kit.take() {
             kit.drive(ctx, self);
             self.kit = Some(kit);
@@ -621,13 +891,22 @@ impl eframe::App for App {
             if !self.demo && self.work.is_none() {
                 if let Some(ref id) = self.catalog.selected {
                     if let Some(cam) = self.catalog.cameras.iter().find(|c| &c.id == id) {
-                        if cam.online != Some(false)
-                            && !tapo_core::is_ptz_model(&cam.model)
-                            && !tapo_core::is_known_fixed_model(&cam.model)
-                            && self.probed_ptz.insert(cam.id.clone())
-                        {
-                            if let Some(c) = self.account.clone() {
-                                self.send(ctx, Action::ProbePtz(c, cam.id.clone()), AUTO_SYNC);
+                        if cam.online != Some(false) {
+                            if !tapo_core::is_ptz_model(&cam.model)
+                                && !tapo_core::is_known_fixed_model(&cam.model)
+                                && self.probed_ptz.insert(cam.id.clone())
+                            {
+                                if let Some(c) = self.account.clone() {
+                                    self.send(ctx, Action::ProbePtz(c, cam.id.clone()), AUTO_SYNC);
+                                }
+                            } else if self.state_queried.insert(cam.id.clone()) {
+                                if let Some(c) = self.account.clone() {
+                                    self.send(
+                                        ctx,
+                                        Action::QueryState(c, cam.id.clone()),
+                                        AUTO_SYNC,
+                                    );
+                                }
                             }
                         }
                     }
@@ -635,8 +914,9 @@ impl eframe::App for App {
             }
             self.sync_players(ctx);
         }
+        let pal = st::palette(self.theme_dark);
         egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(st::BG))
+            .frame(egui::Frame::none().fill(pal.surface))
             .show(ctx, |ui| {
                 let area = ui.max_rect();
                 if !signed {
@@ -678,14 +958,25 @@ impl eframe::App for App {
                 if let Some((note, at)) = &self.popup {
                     if at.elapsed().as_secs() < 5 {
                         let note = note.render(self.lang);
-                        let w = (note.chars().count() as f32 * 7.5 + 48.)
+                        let w = (note.chars().count() as f32 * 7.2 + 48.)
                             .clamp(240., area.width() - 42.);
-                        let r = st::rect(area.center().x - w / 2., area.bottom() - 71., w, 48.);
-                        st::fill(ui, r, 10., st::TINT);
-                        st::border(ui, r, 10., st::GREEN);
-                        st::middle(ui, r.center(), note, 13., st::TXT);
+                        let r = st::rect(area.center().x - w / 2., area.bottom() - 122., w, 40.);
+                        st::fill(ui, r, 20., pal.primary_cont);
+                        st::border(ui, r, 20., pal.primary);
+                        st::middle(ui, r.center(), note, 13., pal.on_primary_cont);
                     } else {
                         self.popup = None;
+                    }
+                } else if let Some((note, at)) = &self.popup_text {
+                    if at.elapsed().as_secs() < 5 {
+                        let w = (note.chars().count() as f32 * 7.0 + 48.)
+                            .clamp(240., area.width() - 42.);
+                        let r = st::rect(area.center().x - w / 2., area.bottom() - 122., w, 40.);
+                        st::fill(ui, r, 20., pal.primary_cont);
+                        st::border(ui, r, 20., pal.primary);
+                        st::middle(ui, r.center(), note.as_str(), 12.5, pal.on_primary_cont);
+                    } else {
+                        self.popup_text = None;
                     }
                 }
             });
@@ -704,13 +995,13 @@ impl eframe::App for App {
                 egui::Order::Tooltip,
                 egui::Id::new("settings-warning"),
             ));
-            p.rect_filled(bounds, 6., st::PANEL);
+            p.rect_filled(bounds, 12., pal.tert_cont);
             p.text(
                 bounds.center(),
                 egui::Align2::CENTER_CENTER,
                 msg,
                 st::normal(12.),
-                st::GOLD,
+                pal.on_tert_cont,
             );
         }
         if self
@@ -733,10 +1024,21 @@ impl eframe::App for App {
         if self.pause || self.minimized {
             self.pool.reset(self.gl.as_deref());
         }
+        let any_recording = self
+            .pool
+            .live
+            .iter()
+            .any(|j| j.recording_elapsed().is_some());
         let delay = if minimized {
             500
-        } else if self.talk.is_some() || self.kit.is_some() {
-            32
+        } else if self.talk.is_some()
+            || self.kit.is_some()
+            || self.drag_src.is_some()
+            || !self.tile_anim.is_empty()
+        {
+            16
+        } else if any_recording {
+            150
         } else if !self.pool.live.is_empty() {
             200
         } else if self.work.is_some() {

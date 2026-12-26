@@ -3,25 +3,25 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>WinTapo · User Guide / Panduan Pengguna</title>
 <style>
-:root{color-scheme:dark;--page:#0e141a;--panel:#171f27;--fg:#eef4f6;--sub:#b1c2cb;--accent:#5ce1ba;--line:#2b3945;--tint:#153831}
+:root{color-scheme:dark;--page:#0e1413;--panel:#171f1e;--fg:#e6efec;--sub:#9fb2ac;--accent:#63dfb7;--line:#2e3a37;--tint:#06523f}
 *{box-sizing:border-box}body{margin:0 auto;padding:clamp(18px,4vw,48px);max-width:970px;font:16px/1.62 "Segoe UI",sans-serif;background:var(--page);color:var(--fg)}
 header,nav,.brand,.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:22px;border-bottom:1px solid var(--line)}
-.brand{font-size:25px;letter-spacing:-.6px;font-weight:650}.logo{background:var(--accent);color:var(--page);display:grid;place-items:center;width:36px;height:36px;border-radius:10px}
+.brand{font-size:25px;letter-spacing:-.6px;font-weight:650}.logo{background:var(--accent);color:var(--page);display:grid;place-items:center;width:36px;height:36px;border-radius:11px}
 .logo:before{content:"";width:15px;height:15px;border:3px solid currentColor;border-radius:7px;background:radial-gradient(circle,currentColor 0 3px,transparent 4px)}
-nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
-label{padding:6px 13px;color:var(--sub);font-size:14px;font-weight:600;cursor:pointer;border-radius:8px}
-input{position:absolute;clip:rect(0,0,0,0)}#en:checked~header label[for=en],#id:checked~header label[for=id]{color:var(--accent);background:var(--tint)}
+nav{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:4px;gap:2px}
+label{padding:6px 14px;color:var(--sub);font-size:14px;font-weight:600;cursor:pointer;border-radius:16px}
+input{position:absolute;clip:rect(0,0,0,0)}#en:checked~header label[for=en],#id:checked~header label[for=id]{color:#96f7d2;background:var(--tint)}
 #en:focus-visible~header label[for=en],#id:focus-visible~header label[for=id]{outline:2px solid var(--accent)}
 #en:checked~article[lang=id],#id:checked~article[lang=en-GB]{display:none}
 h1,h2,h3{font-weight:650;line-height:1.2;margin:0;letter-spacing:-.025em}h1{font-size:clamp(31px,5vw,44px)}h2{font-size:23px;margin:30px 0 8px}h3{font-size:17px}
 p,li,dd{color:var(--sub)}p{margin:6px 0 12px}li{margin:9px 0}ol,ul{margin:8px 0 4px;padding-left:24px}li::marker{font-weight:650;color:var(--accent)}
 b,strong{font-weight:600;color:var(--fg)}.version{color:var(--accent);font-weight:600;font-size:13px;letter-spacing:1.4px;margin:25px 0 10px}
 .lead{font-size:18px;max-width:740px;margin:10px 0 22px}
-code,kbd{font:14px/1.6 Consolas,monospace;border-radius:5px;background:var(--panel);color:var(--fg);padding:2px 6px;overflow-wrap:anywhere}
+code,kbd{font:14px/1.6 Consolas,monospace;border-radius:6px;background:var(--panel);color:var(--fg);padding:2px 6px;overflow-wrap:anywhere}
 kbd{border:1px solid var(--line);white-space:nowrap}
-.grid{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin:15px 0}section{border-radius:14px;background:var(--panel);padding:20px 22px;border:1px solid var(--line)}
+.grid{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin:15px 0}section{border-radius:18px;background:var(--panel);padding:20px 22px;border:1px solid var(--line)}
 section h3{margin-bottom:9px;color:var(--accent)}section p:last-child{margin-bottom:0}
-aside{margin-top:14px;padding:14px 19px;background:var(--tint);border-left:3px solid var(--accent);color:var(--fg)}
+aside{margin-top:14px;padding:14px 19px;border-radius:14px;background:#102b25;border-left:3px solid var(--accent);color:var(--fg)}
 dl{display:grid;grid-template-columns:minmax(98px,auto) 1fr;gap:8px 14px;align-items:baseline}dd{margin:0}
 footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-top:1px solid var(--line)}
 @media(max-width:670px){.grid{grid-template-columns:1fr}header{align-items:flex-start;gap:16px}}
@@ -31,80 +31,76 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <header><div class="brand"><span class="logo" aria-hidden="true"></span>WinTapo</div>
 <nav aria-label="Language / Bahasa"><label for="en" lang="en-GB">English (UK)</label><label for="id" lang="id">Bahasa Indonesia</label></nav></header>
 <article lang="en-GB">
-<p class="version">64-BIT WINDOWS &nbsp; / &nbsp; VERSION 0.1.0</p>
+<p class="version">WINDOWS X64 PORTABLE &nbsp; / &nbsp; VERSION 0.2.0</p>
 <h1>View your Tapo cameras on Windows</h1>
-<p class="lead">Run <b>WinTapo-v0.1.0-Windows-x64-Setup.exe</b> to install WinTapo with Start Menu and Desktop shortcuts, or extract the Portable ZIP and run <b>WinTapo.exe</b> directly with no installation, Electron, FFmpeg or Android emulator required.</p>
+<p class="lead">Extract <b>WinTapo-v0.2.0-Windows-x64-Portable.zip</b> and run <b>WinTapo.exe</b> directly — no installer, Electron, FFmpeg or Android emulator required.</p>
 <div class="grid">
-<section><h3>Switch languages at any time</h3>
-<p>WinTapo opens in <b>English (UK)</b> by default and includes full <b>Bahasa Indonesia</b> support. Switch on the sign-in screen, in <b>Settings → Language</b>, or press <kbd>Ctrl</kbd> + <kbd>L</kbd> anywhere (even in full screen).</p>
-<p>WinTapo remembers your choice. Camera names stay exactly as you set them in Tapo.</p></section>
+<section><h3>Material 3 Expressive &amp; Theme</h3>
+<p>WinTapo follows your Windows light or dark preference automatically by default (<b>Settings → Theme → System</b>), with manual <b>Dark</b> and <b>Light</b> overrides.</p>
+<p>Opens in <b>English (UK)</b> with full <b>Bahasa Indonesia</b> support. Switch anytime in Settings or press <kbd>Ctrl</kbd> + <kbd>L</kbd>.</p></section>
 <section><h3>Try it without an account</h3>
-<p>Select <b>Try the offline demo</b>. Open a camera, change the layout, move between pages or add a sample camera. Use the sign-out icon at the bottom left to return to sign-in.</p>
-<p>The demo uses synthetic footage and never touches your cameras, microphone or speakers.</p></section>
+<p>Select <b>Try the offline demo</b>. Test the expandable grid button, drag-to-swap layout, hover-to-pause, screenshots and MP4 recording with zero credentials.</p>
+<p>The demo uses generated footage and never touches your cameras, microphone or speakers.</p></section>
 </div>
+<h2>Arrange, pause, capture &amp; manage</h2>
+<ul>
+<li><b>Expandable grid layout</b> — click the grid-size pill (e.g. <b>3×2</b>) to expand <b>1×1</b>, <b>2×2</b>, <b>3×2</b> or <b>3×3</b> layouts cleanly.</li>
+<li><b>Drag-to-swap order</b> — drag any camera tile on the grid or any row in the left sidebar to swap positions. Custom order persists locally as SHA-256 digests and can be cleared via <b>Reset order</b>.</li>
+<li><b>Hover-to-pause</b> — hover a live tile to pause its stream individually and save RAM without stopping camera recording. Toggle <b>Settings → Remember paused cameras</b> if you want paused states to persist across restarts.</li>
+<li><b>Screenshot &amp; MP4 recording</b> — use the hover bar on any grid tile or the transport bar in Focus view to save PNG screenshots and H.264 MP4 recordings directly to your <b>Desktop</b>.</li>
+<li><b>Multi-select &amp; hide</b> — <b>Ctrl+click</b> sidebar cameras to show only a custom subset; right-click or open <b>Manage</b> to hide cameras on this laptop without removing them from Tapo.</li>
+</ul>
+<aside><b>Signing in automatically</b> &nbsp; WinTapo stores optional sessions in Windows Credential Manager (<code>WinTapo/Tapo/v1</code>). Anybody using your unlocked Windows profile can open WinTapo. Use the sign-out icon beside Settings to remove the saved session. Deleting the portable folder leaves the session intact.</aside>
 <h2>Remote &amp; home viewing</h2>
 <ol>
-<li>Keep your cameras online at home. You can use WinTapo on the same Wi-Fi or from anywhere over the internet without port forwarding or a home server.</li>
-<li>Enter the <b>TP-Link ID</b> linked to your cameras. Under <b>2FA code</b>, choose <b>Tapo app</b> or <b>Email</b>, then select <b>Sign in</b> and enter your verification code inside WinTapo. Shared cameras appear with a <b>Shared</b> label and follow the permissions granted by their owner.</li>
-<li>No code yet? Check notification permissions on your phone or your email junk folder. <a href="https://www.tp-link.com/us/support/faq/3395/">TP-Link recommends waiting 10 minutes</a> before requesting another code.</li>
-<li>Open any camera for Full HD / 2K focus. Select <b>Listen</b> for camera audio, or press and hold <b>Hold to talk</b>, wait until it shows <b>Talking</b>, speak into your laptop microphone and release to stop (half-duplex, up to 60 seconds per press).</li>
-<li>Pan/tilt models (C2xx, C5xx, C6xx, C84x, TC7x, TC4x and auto-probed future PTZ models) display directional controls; fixed-lens cameras (such as C100) are marked <b>Fixed lens</b>. Open the <b>Recordings</b> tab to browse dates and stream microSD clips directly over the cloud.</li>
+<li>Keep your cameras online at home. View over the same Wi-Fi or from anywhere over the internet without port forwarding or a home server.</li>
+<li>Enter the <b>TP-Link ID</b> linked to your cameras. Under <b>2FA code</b>, choose <b>Tapo app</b> or <b>Email</b>, then sign in and enter your verification code. Shared cameras display a <b>Shared</b> label.</li>
+<li>Open any camera for Full HD / 2K focus. Select <b>Listen</b> for audio, or press and hold <b>Hold to talk</b> (half-duplex, up to 60 seconds per press).</li>
+<li>Pan/tilt models (C2xx, C5xx, C6xx, C84x, TC7x, TC4x and auto-probed PTZ models) display directional controls. Use the modern switches for <b>Privacy mode</b> (confirms before turning on) and <b>Status LED</b>. Open <b>Recordings</b> to browse dates and stream microSD clips.</li>
 </ol>
-<aside><b>Compatibility</b> &nbsp; WinTapo is an independent native Rust client using Tapo cloud services. Keep router ports closed. Live view, two-way talk, pan/tilt, LED/privacy controls and microSD playback depend on cloud service availability, account permissions and camera firmware.</aside>
-<h2>Adding new cameras &amp; low-RAM design</h2>
-<p>Pair the camera in the official Tapo app using the same TP-Link ID. WinTapo checks for new cameras at sign-in and when it restores a saved session. With automatic sync enabled, it checks every five minutes while the window is open and not minimised. Returning to the window triggers a check if the last sync was at least 30 seconds ago. Select <b>Sync</b> to check now.</p>
-<p>If a camera is missing, clear the search field and check the other pages. The grid displays up to nine cameras per page. New models may appear in the list before all video formats or controls are supported.</p>
-<p>Online cameras are sorted to the front so active feeds always fill Page 1 first, while offline cameras remain accessible at the end of the catalogue and are re-checked once a minute while visible.</p>
-<p>The default 3×2 layout shows up to six streams per page (1, 4, 6 or 9 selectable), while your account can hold dozens or hundreds of cameras across pages. Grid view requests SD (~95–110 MiB private RAM for 6 live feeds); focusing a single camera pauses the others and requests HD/2K.</p>
+<aside><b>Compatibility</b> &nbsp; WinTapo is an independent native Rust client using unofficial Tapo cloud endpoints. Keep router ports closed. Live status badges sit in the top-right corner above resolution so your camera's top-left timestamp remains unobstructed.</aside>
+<h2>Adding new cameras</h2>
+<p>Pair the camera in the official Tapo app using the same TP-Link ID. WinTapo checks on sign-in, session restore, every five minutes while active, when returning to the window (if ≥30 s elapsed), and on demand via <b>Sync</b>. Clear the search box and check subsequent pages if needed. Online cameras are ordered before offline cameras.</p>
 <dl><dt><kbd>Ctrl</kbd> + <kbd>L</kbd></dt><dd>Switch between English (UK) and Bahasa Indonesia.</dd>
 <dt><kbd>←</kbd> &nbsp;<kbd>→</kbd></dt><dd>Change camera page when not typing in search.</dd>
-<dt><kbd>Space</kbd></dt><dd>Pause or resume video workers to free RAM (does not stop camera recording).</dd>
-<dt><kbd>F11</kbd> &nbsp;<kbd>Esc</kbd></dt><dd>Toggle full screen or return from overlays/focus. Use the pin icon for Always on Top.</dd></dl>
-<h2>Troubleshooting</h2>
-<ul>
-<li><b>Sign-in failed</b> — verify internet connectivity and your TP-Link ID. If a saved session expires, delete the session on the sign-in screen and sign in again.</li>
-<li><b>No video</b> — confirm the camera is online in Tapo, try switching SD/HD or click the circular reconnect button. WinTapo decodes H.264 video (GPU YUV→RGB shader) and G.711 A-law/µ-law audio.</li>
-<li><b>No sound / microphone</b> — check your default Windows playback/recording device and allow desktop apps to access the microphone in Windows Privacy Settings.</li>
-<li><b>Privacy mode</b> — enabling Privacy mode physically masks the camera lens and stops recording for everyone. Use <b>Pause video</b> if you only want to save laptop RAM.</li>
-</ul>
-<footer>Passwords and 2FA codes are never written to disk. <b>Keep me signed in on this laptop</b> stores your session token in Windows Credential Manager (<code>WinTapo/Tapo/v1</code>). Language preference is stored separately in <code>%LOCALAPPDATA%\WinTapo\language.txt</code>.</footer>
+<dt><kbd>Space</kbd></dt><dd>Pause or resume all video workers to free RAM.</dd>
+<dt><kbd>F11</kbd> &nbsp;<kbd>Esc</kbd></dt><dd>Toggle full screen, close the grid menu/overlays, or exit focus.</dd></dl>
+<footer>Passwords and 2FA codes are never written to disk. Local preference files under <code>%LOCALAPPDATA%\WinTapo\</code> store language, theme, remember-paused preference, and SHA-256 digests for hidden, paused and ordered cameras.</footer>
 </article>
 <article lang="id">
-<p class="version">WINDOWS 64-BIT &nbsp; / &nbsp; VERSI 0.1.0</p>
+<p class="version">WINDOWS X64 PORTABEL &nbsp; / &nbsp; VERSI 0.2.0</p>
 <h1>Pantau kamera Tapo dari laptop Windows</h1>
-<p class="lead">Jalankan <b>WinTapo-v0.1.0-Windows-x64-Setup.exe</b> untuk memasang WinTapo lengkap dengan pintasan Start Menu &amp; Desktop, atau ekstrak ZIP Portabel lalu buka <b>WinTapo.exe</b> langsung tanpa instalasi, Electron, FFmpeg, maupun emulator Android.</p>
+<p class="lead">Ekstrak <b>WinTapo-v0.2.0-Windows-x64-Portable.zip</b> lalu buka <b>WinTapo.exe</b> langsung — tanpa installer, Electron, FFmpeg, maupun emulator Android.</p>
 <div class="grid">
-<section><h3>Ganti bahasa kapan saja</h3>
-<p>WinTapo terbuka dalam <b>English (UK)</b> secara bawaan dan menyertakan <b>Bahasa Indonesia</b> lengkap. Ubah bahasa dari layar masuk, <b>Settings / Pengaturan → Bahasa</b>, atau tekan <kbd>Ctrl</kbd> + <kbd>L</kbd> kapan saja (termasuk saat layar penuh).</p>
-<p>Pilihan bahasa disimpan otomatis. Nama kamera tetap mengikuti nama asli di akun Tapo.</p></section>
+<section><h3>Material 3 Expressive &amp; Tema</h3>
+<p>WinTapo otomatis mengikuti tema terang/gelap Windows secara bawaan (<b>Pengaturan → Tema → Sistem</b>), dengan opsi manual <b>Gelap</b> dan <b>Terang</b>.</p>
+<p>Terbuka dalam <b>English (UK)</b> dengan dukungan penuh <b>Bahasa Indonesia</b>. Ganti kapan saja di Pengaturan atau tekan <kbd>Ctrl</kbd> + <kbd>L</kbd>.</p></section>
 <section><h3>Coba tanpa akun</h3>
-<p>Klik <b>Try the offline demo / Coba demo offline</b>. Pilih kamera, ubah tata letak, pindah halaman, atau tambah kamera contoh. Gunakan ikon keluar di kiri bawah untuk kembali ke layar masuk.</p>
+<p>Pilih <b>Coba demo offline</b>. Uji tombol grid lipat, seret-tukar urutan, hover untuk jeda, tangkapan layar PNG, dan rekam MP4 tanpa akun.</p>
 <p>Mode demo memakai video sintetis dan tidak menyentuh kamera, mikrofon, atau speaker asli.</p></section>
 </div>
+<h2>Atur posisi, jeda, tangkap layar &amp; kelola</h2>
+<ul>
+<li><b>Tombol tata letak grid</b> — klik tombol ukuran (mis. <b>3×2</b>) untuk membuka pilihan <b>1×1</b>, <b>2×2</b>, <b>3×2</b>, atau <b>3×3</b> dengan animasi rapi.</li>
+<li><b>Seret untuk tukar urutan</b> — seret kotak kamera di grid kanan atau baris di daftar kiri untuk menukar posisi. Urutan disimpan lokal sebagai hash SHA-256 dan bisa dikembalikan lewat <b>Reset urutan</b>.</li>
+<li><b>Hover untuk jeda</b> — arahkan mouse ke kotak kamera untuk menjeda stream kamera tersebut guna menghemat RAM tanpa menghentikan rekaman kamera. Aktifkan <b>Pengaturan → Ingat kamera dijeda</b> jika status jeda ingin disimpan saat aplikasi dibuka ulang.</li>
+<li><b>Screenshot &amp; rekam MP4</b> — klik ikon kamera atau rekam pada hover bar grid maupun bilah kontrol di mode fokus untuk menyimpan PNG dan MP4 langsung ke <b>Desktop</b>.</li>
+<li><b>Pilih beberapa &amp; sembunyikan</b> — <b>Ctrl+klik</b> kamera di kiri untuk menampilkan subset pilihan saja; klik kanan atau buka <b>Kelola</b> untuk menyembunyikan kamera di laptop ini tanpa menghapusnya dari akun Tapo.</li>
+</ul>
+<aside><b>Masuk otomatis</b> &nbsp; Sesi opsional disimpan di Windows Credential Manager (<code>WinTapo/Tapo/v1</code>). Siapa pun yang memakai profil Windows terbuka dapat membuka WinTapo. Gunakan ikon keluar di samping Pengaturan untuk menghapus sesi lokal.</aside>
 <h2>Pemantauan dari rumah maupun luar rumah</h2>
 <ol>
-<li>Pastikan kamera tersambung ke internet di rumah. WinTapo bisa dipakai dari jaringan mana saja lewat cloud Tapo tanpa membuka port router atau server tambahan.</li>
-<li>Masukkan <b>TP-Link ID</b> yang terhubung ke kamera. Pada baris <b>2FA</b>, pilih <b>Aplikasi Tapo</b> atau <b>Email</b>, lalu klik <b>Masuk</b> dan masukkan kode verifikasi di WinTapo. Kamera yang dibagikan pengguna lain ditandai <b>Dibagikan</b> dan mengikuti izin dari pemiliknya.</li>
-<li>Belum menerima kode? Periksa notifikasi aplikasi Tapo atau folder spam email. <a href="https://www.tp-link.com/us/support/faq/3395/">TP-Link menyarankan jeda 10 menit</a> sebelum meminta kode baru.</li>
-<li>Klik salah satu kamera untuk tampilan fokus Full HD / 2K. Klik <b>Dengarkan</b> untuk suara kamera, atau tahan tombol <b>Tahan untuk bicara</b>, tunggu status <b>Sedang bicara</b>, ucapkan pesan ke mikrofon laptop, lalu lepaskan (bergantian, maks. 60 detik per tekanan).</li>
-<li>Model pan/tilt (seri C2xx, C5xx, C6xx, C84x, TC7x, TC4x serta deteksi otomatis model PTZ masa depan) menampilkan tombol arah; kamera berlensa tetap (seperti C100) ditandai <b>Lensa tetap</b>. Buka tab <b>Rekaman</b> untuk memilih tanggal dan memutar klip microSD langsung lewat cloud.</li>
+<li>Pastikan kamera online di rumah. Gunakan lewat Wi-Fi rumah maupun internet luar tanpa membuka port router.</li>
+<li>Masukkan <b>TP-Link ID</b> akun Tapo kamu. Pilih kode 2FA via <b>Aplikasi Tapo</b> atau <b>Email</b>. Kamera yang dibagikan ditandai <b>Dibagikan</b>.</li>
+<li>Buka satu kamera untuk fokus HD/2K. Klik <b>Dengar</b> untuk suara kamera atau tahan <b>Tahan bicara</b> (maks. 60 detik per tekanan).</li>
+<li>Model pan/tilt menampilkan tombol arah D-Pad. Gunakan sakelar modern untuk <b>Mode privasi</b> (konfirmasi sebelum aktif) dan <b>Lampu LED</b>. Buka tab <b>Rekaman</b> untuk memutar klip microSD.</li>
 </ol>
-<aside><b>Kompatibilitas</b> &nbsp; WinTapo adalah klien native Rust independen berbasis layanan cloud Tapo. Biarkan port modem tetap tertutup. Live view, bicara dua arah, kontrol PTZ/LED/privasi, dan rekaman microSD bergantung pada layanan cloud, izin akun, serta firmware kamera.</aside>
-<h2>Menambah kamera baru di masa depan &amp; hemat RAM</h2>
-<p>Daftarkan kamera di aplikasi resmi Tapo dengan TP-Link ID yang sama. WinTapo memeriksa daftar kamera saat kamu masuk atau sesi tersimpan dipulihkan. Jika sinkronisasi otomatis aktif, WinTapo memeriksa setiap lima menit selama jendela tidak diminimalkan. Saat kamu kembali ke jendela WinTapo, aplikasi memeriksa lagi jika sudah lewat 30 detik sejak sinkronisasi terakhir. Klik <b>Sinkron</b> untuk memeriksa sekarang.</p>
-<p>Kalau kamera belum terlihat, kosongkan pencarian dan cek halaman lain. Setiap halaman memuat hingga sembilan kamera. Model baru bisa muncul di daftar meski format video atau sebagian kontrolnya belum didukung.</p>
-<p>Kamera online otomatis diurutkan di depan supaya halaman pertama selalu terisi kamera aktif, sedangkan kamera offline tetap bisa diakses di urutan belakang dan diperiksa ulang tiap menit saat terlihat.</p>
-<p>Tata letak bawaan 3×2 menampilkan hingga 6 video per halaman (bisa dipilih 1, 4, 6, atau 9), sementara akun boleh memiliki puluhan hingga ratusan kamera di halaman berikutnya. Tampilan grid meminta SD (~95–110 MiB RAM privat untuk 6 kamera live); membuka satu kamera menghentikan stream lain dan meminta HD/2K.</p>
+<aside><b>Kompatibilitas</b> &nbsp; WinTapo adalah klien native Rust independen berbasis layanan cloud Tapo tidak resmi. Label status LIVE/DEMO dan resolusi diletakkan di kanan atas agar tanggal &amp; jam bawaan kamera di kiri atas tidak tertutup.</aside>
+<h2>Menambah kamera baru</h2>
+<p>Daftarkan kamera di aplikasi resmi Tapo dengan TP-Link ID yang sama. WinTapo otomatis menyinkronkan daftar saat masuk, pemulihan sesi, setiap lima menit saat aktif, saat kembali ke jendela (≥30 detik), serta manual lewat tombol <b>Sinkron</b>. Kamera online selalu tampil sebelum kamera offline.</p>
 <dl><dt><kbd>Ctrl</kbd> + <kbd>L</kbd></dt><dd>Ganti bahasa antara English (UK) dan Bahasa Indonesia.</dd>
-<dt><kbd>←</kbd> &nbsp;<kbd>→</kbd></dt><dd>Pindah halaman kamera saat tidak mengetik di kotak cari.</dd>
-<dt><kbd>Spasi</kbd></dt><dd>Jeda atau lanjutkan pemutar video untuk menghemat RAM laptop.</dd>
-<dt><kbd>F11</kbd> &nbsp;<kbd>Esc</kbd></dt><dd>Layar penuh atau kembali. Gunakan ikon pin agar jendela selalu di atas.</dd></dl>
-<h2>Pemecahan masalah</h2>
-<ul>
-<li><b>Gagal masuk</b> — periksa koneksi internet dan TP-Link ID. Jika sesi tersimpan kedaluwarsa, hapus sesi dari layar masuk lalu login kembali.</li>
-<li><b>Video tidak tampil</b> — pastikan kamera online di Tapo, coba pindah SD/HD atau tekan tombol sambung ulang. WinTapo mendekode video H.264 (shader GPU YUV→RGB) dan audio G.711 A-law/µ-law.</li>
-<li><b>Suara / mikrofon</b> — periksa speaker &amp; mikrofon bawaan Windows serta izin akses mikrofon untuk aplikasi desktop di Pengaturan Privasi Windows.</li>
-<li><b>Mode privasi</b> — mengaktifkan Privasi menutup lensa kamera dan menghentikan rekaman untuk semua pengguna. Gunakan <b>Jeda video</b> bila hanya ingin menghemat RAM laptop.</li>
-</ul>
-<footer>Kata sandi dan kode 2FA tidak pernah ditulis ke file. Opsi <b>Ingat sesi di laptop ini</b> menyimpan token sesi di Windows Credential Manager (<code>WinTapo/Tapo/v1</code>). Preferensi bahasa disimpan terpisah di <code>%LOCALAPPDATA%\WinTapo\language.txt</code>.</footer>
+<dt><kbd>←</kbd> &nbsp;<kbd>→</kbd></dt><dd>Pindah halaman kamera saat tidak mengetik di pencarian.</dd>
+<dt><kbd>Spasi</kbd></dt><dd>Jeda atau lanjutkan semua stream untuk menghemat RAM.</dd>
+<dt><kbd>F11</kbd> &nbsp;<kbd>Esc</kbd></dt><dd>Layar penuh, tutup menu/dialog, atau kembali dari fokus.</dd></dl>
+<footer>Kata sandi dan kode 2FA tidak pernah disimpan. File preferensi lokal di <code>%LOCALAPPDATA%\WinTapo\</code> menyimpan bahasa, tema, opsi ingat jeda, serta hash SHA-256 urutan/sembunyi/jeda kamera.</footer>
 </article></body></html>

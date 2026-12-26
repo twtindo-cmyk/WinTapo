@@ -1,5 +1,8 @@
-use crate::i18n::Lang;
-use std::borrow::Cow;
+use crate::{i18n::Lang, visibility};
+use std::{
+    borrow::Cow,
+    collections::{BTreeSet, HashSet},
+};
 use tapo_core::Camera;
 #[derive(Default)]
 pub struct Catalog {
@@ -8,7 +11,14 @@ pub struct Catalog {
     pub query: String,
     pub page: usize,
     pub selected: Option<String>,
+    /// The sidebar stays searchable while the grid shows just these cameras.
+    pub picked: HashSet<String>,
+    pub hidden: BTreeSet<String>,
+    /// Custom ordering of SHA-256 digests shared by sidebar and grid.
+    pub order: Vec<String>,
+    pub shown: usize,
     pub filtered: Vec<usize>,
+    tiles: Vec<usize>,
 }
 
 impl Catalog {
@@ -20,34 +30,149 @@ impl Catalog {
             .count()
     }
 
-    pub fn replace(&mut self, mut cameras: Vec<Camera>, size: usize) {
-        cameras.sort_by_cached_key(|c| (c.online == Some(false), natural_key(&c.name)));
+    pub fn replace(&mut self, cameras: Vec<Camera>, size: usize) {
         self.cameras = cameras;
-        if self
-            .selected
-            .as_deref()
-            .is_some_and(|id| !self.cameras.iter().any(|c| c.id == id))
-        {
-            self.selected = None;
-        }
+        self.resort(size);
+    }
+
+    pub fn resort(&mut self, size: usize) {
+        let rank: std::collections::HashMap<&str, usize> = self
+            .order
+            .iter()
+            .enumerate()
+            .map(|(i, h)| (h.as_str(), i))
+            .collect();
+        self.cameras.sort_by_cached_key(|c| {
+            let r = rank
+                .get(visibility::key(&c.id).as_str())
+                .copied()
+                .unwrap_or(usize::MAX);
+            (c.online == Some(false), r, natural_key(&c.name))
+        });
         self.apply_filter(size);
+    }
+
+    /// Swap two cameras in the persistent order (shared by sidebar & grid).
+    pub fn swap_order(&mut self, id_a: &str, id_b: &str, size: usize) -> bool {
+        if id_a == id_b {
+            return false;
+        }
+        let ka = visibility::key(id_a);
+        let kb = visibility::key(id_b);
+        if !self.cameras.iter().any(|c| c.id == id_a) || !self.cameras.iter().any(|c| c.id == id_b)
+        {
+            return false;
+        }
+        for c in &self.cameras {
+            let k = visibility::key(&c.id);
+            if !self.order.contains(&k) {
+                self.order.push(k);
+            }
+        }
+        let (Some(ia), Some(ib)) = (
+            self.order.iter().position(|h| h == &ka),
+            self.order.iter().position(|h| h == &kb),
+        ) else {
+            return false;
+        };
+        self.order.swap(ia, ib);
+        self.resort(size);
+        true
+    }
+
+    pub fn reset_order(&mut self, size: usize) {
+        self.order.clear();
+        self.resort(size);
+    }
+
+    pub fn is_hidden(&self, id: &str) -> bool {
+        !self.hidden.is_empty() && self.hidden.contains(&visibility::key(id))
     }
 
     pub fn apply_filter(&mut self, size: usize) {
         let q = self.query.trim().to_lowercase();
-        self.filtered = self
-            .cameras
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| {
-                q.is_empty()
-                    || c.name.to_lowercase().contains(&q)
-                    || c.model.to_lowercase().contains(&q)
-                    || (self.demo && self.name(c, Lang::EnGb).to_lowercase().contains(&q))
-            })
-            .map(|(i, _)| i)
-            .collect();
+        self.filtered.clear();
+        self.tiles.clear();
+        self.shown = 0;
+        let mut focused = false;
+        for (i, c) in self.cameras.iter().enumerate() {
+            if self.is_hidden(&c.id) {
+                continue;
+            }
+            self.shown += 1;
+            focused |= self.selected.as_ref() == Some(&c.id);
+            if self.picked.contains(&c.id) {
+                self.tiles.push(i);
+            }
+            if q.is_empty()
+                || c.name.to_lowercase().contains(&q)
+                || c.model.to_lowercase().contains(&q)
+                || (self.demo && self.name(c, Lang::EnGb).to_lowercase().contains(&q))
+            {
+                self.filtered.push(i);
+            }
+        }
+        if !focused {
+            self.selected = None;
+        }
+        if self.tiles.len() != self.picked.len() {
+            self.picked = self
+                .tiles
+                .iter()
+                .map(|&i| self.cameras[i].id.clone())
+                .collect();
+        }
         self.page = self.page.min(self.pages(size).saturating_sub(1));
+    }
+
+    pub fn clear_selection(&mut self, size: usize) {
+        self.picked.clear();
+        self.selected = None;
+        self.page = 0;
+        self.apply_filter(size);
+    }
+
+    pub fn toggle_pick(&mut self, id: &str, size: usize) {
+        if !self.cameras.iter().any(|c| c.id == id) || self.is_hidden(id) {
+            return;
+        }
+        if let Some(focused) = self.selected.take() {
+            self.picked.insert(focused);
+        }
+        let adding = !self.picked.remove(id);
+        if adding {
+            self.picked.insert(id.to_owned());
+        }
+        if self.picked.is_empty() {
+            self.page = 0;
+        }
+        self.apply_filter(size);
+        if adding {
+            self.page_for(id, size);
+        }
+    }
+
+    fn grid(&self) -> &[usize] {
+        if self.picked.is_empty() {
+            &self.filtered
+        } else {
+            &self.tiles
+        }
+    }
+
+    /// Auto-fit a selection without overwriting the user's normal grid size.
+    pub fn capacity(&self, size: usize) -> usize {
+        if self.picked.is_empty() {
+            size
+        } else {
+            9
+        }
+    }
+
+    fn page_for(&mut self, id: &str, size: usize) {
+        if let Some(n) = self.grid().iter().position(|&i| self.cameras[i].id == id) {
+            self.page = n / self.capacity(size);
+        }
     }
     /// The account owner's names are never translated. Demo labels have
     /// aliases in both languages so a switch cannot evict a search result.
@@ -82,19 +207,19 @@ impl Catalog {
         Cow::Borrowed(&c.name)
     }
     pub fn pages(&self, size: usize) -> usize {
-        self.filtered.len().div_ceil(size).max(1)
+        self.grid().len().div_ceil(self.capacity(size)).max(1)
     }
     pub fn focus(&mut self, id: Option<String>, size: usize) {
         if let Some(ref id) = id {
-            if let Some(n) = self
-                .filtered
-                .iter()
-                .position(|&k| &self.cameras[k].id == id)
+            if !self.picked.contains(id)
+                && !self.filtered.iter().any(|&k| &self.cameras[k].id == id)
             {
-                self.page = n / size;
-            } else {
                 return;
             }
+            if !self.picked.contains(id) {
+                self.picked.clear();
+            }
+            self.page_for(id, size);
         }
         self.selected = id;
     }
@@ -107,7 +232,8 @@ impl Catalog {
                 .into_iter()
                 .collect();
         }
-        self.filtered
+        let size = self.capacity(size);
+        self.grid()
             .iter()
             .skip(self.page * size)
             .take(size)
@@ -161,6 +287,118 @@ pub fn demo_cameras(n: usize) -> Vec<Camera> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn swap_order_persists_across_sync_and_resets() {
+        let mut c = Catalog::default();
+        let cams = demo_cameras(4);
+        c.replace(cams.clone(), 6);
+        let first = c.cameras[0].id.clone();
+        let third = c.cameras[2].id.clone();
+        assert!(c.swap_order(&first, &third, 6));
+        assert_eq!(c.cameras[0].id, third);
+        assert_eq!(c.cameras[2].id, first);
+        // Simulate sync returning cameras in arbitrary order plus a new camera.
+        let mut next = cams;
+        next.reverse();
+        next.push(Camera {
+            id: "demo-new".into(),
+            name: "AAA New Camera".into(),
+            model: "Tapo C200".into(),
+            online: Some(true),
+            shared: false,
+            ptz: true,
+        });
+        c.replace(next, 6);
+        assert_eq!(c.cameras[0].id, third);
+        assert_eq!(c.cameras[2].id, first);
+        // Newly added online camera lands after custom-ordered online cameras.
+        assert_eq!(c.cameras.last().unwrap().id, "demo-new");
+        c.reset_order(6);
+        assert_eq!(c.cameras[0].id, "demo-new");
+    }
+
+    #[test]
+    fn picks_are_independent_of_search_and_survive_sync() {
+        let mut c = Catalog::default();
+        let mut cams = demo_cameras(8);
+        c.replace(cams.clone(), 1);
+        for id in ["demo-0", "demo-2", "demo-3", "demo-4"] {
+            c.toggle_pick(id, 1);
+        }
+        assert_eq!(c.visible(1).len(), 4);
+        assert_eq!(c.pages(1), 1);
+        c.query = "C200".into();
+        c.apply_filter(1);
+        assert_eq!(c.visible(1).len(), 4);
+        assert!(c
+            .filtered
+            .iter()
+            .all(|&i| c.cameras[i].model.contains("C200")));
+        c.toggle_pick("demo-2", 1);
+        c.toggle_pick("demo-3", 1);
+        cams[0].name = "Renamed".into();
+        cams.reverse();
+        c.replace(cams, 1);
+        let ids: HashSet<_> = c
+            .visible(1)
+            .iter()
+            .map(|&i| c.cameras[i].id.as_str())
+            .collect();
+        assert_eq!(ids, HashSet::from(["demo-0", "demo-4"]));
+        c.focus(Some("demo-4".into()), 1);
+        assert_eq!(c.visible(1).len(), 1);
+        c.focus(None, 1);
+        assert_eq!(c.visible(1).len(), 2);
+        c.replace(demo_cameras(2), 1);
+        assert_eq!(c.picked, HashSet::from(["demo-0".to_owned()]));
+        c.clear_selection(1);
+        assert_eq!(c.pages(1), 1);
+    }
+
+    #[test]
+    fn hiding_excludes_focus_grid_and_search_by_id() {
+        let mut c = Catalog::default();
+        let mut cams = demo_cameras(3);
+        cams[0].name = cams[1].name.clone();
+        c.replace(cams.clone(), 6);
+        c.focus(Some("demo-0".into()), 6);
+        c.toggle_pick("demo-1", 6);
+        c.focus(Some("demo-0".into()), 6);
+        c.hidden.insert(visibility::key("demo-0"));
+        c.apply_filter(6);
+        assert!(c.selected.is_none());
+        assert_eq!(c.picked.len(), 1);
+        assert_eq!(c.cameras[c.visible(6)[0]].id, "demo-1");
+        c.clear_selection(6);
+        cams[0].name = "Renamed".into();
+        c.replace(cams, 6);
+        c.query = "renamed".into();
+        c.apply_filter(6);
+        c.toggle_pick("demo-0", 6);
+        c.focus(Some("demo-0".into()), 6);
+        assert!(c.visible(6).is_empty());
+        assert_eq!(c.shown, 2);
+        c.hidden.clear();
+        c.apply_filter(6);
+        assert_eq!(c.visible(6).len(), 1);
+        assert_eq!(c.shown, 3);
+    }
+
+    #[test]
+    fn picks_beyond_nine_are_paged_and_shrink_cleanly() {
+        let mut c = Catalog::default();
+        c.replace(demo_cameras(16), 4);
+        let ids: Vec<_> = c.cameras.iter().map(|camera| camera.id.clone()).collect();
+        for id in &ids[..11] {
+            c.toggle_pick(id, 4);
+        }
+        assert_eq!((c.page, c.pages(4), c.visible(4).len()), (1, 2, 2));
+        c.toggle_pick(&ids[10], 4);
+        c.toggle_pick(&ids[9], 4);
+        assert_eq!((c.page, c.pages(4), c.visible(4).len()), (0, 1, 9));
+        c.clear_selection(4);
+        assert_eq!(c.visible(4).len(), 4);
+    }
     #[test]
     fn sync_detects_new_ids_even_when_the_account_size_is_unchanged() {
         let mut c = Catalog::default();

@@ -23,6 +23,8 @@ pub const ALERT_TYPES: &[&str] = &[
 #[derive(Clone, Debug, Serialize)]
 pub struct Alert {
     pub id: String,
+    #[serde(skip)]
+    pub device_id: String,
     pub device: String,
     pub kind: String,
     pub text: String,
@@ -47,6 +49,12 @@ impl Cloud {
             let a = &n["attachments"];
             out.push(Alert {
                 id: n["msgId"].as_str().unwrap_or_default().to_string(),
+                device_id: a["deviceId"]
+                    .as_str()
+                    .or_else(|| a["thingName"].as_str())
+                    .or_else(|| n["deviceId"].as_str())
+                    .unwrap_or_default()
+                    .to_string(),
                 device: a["alias"].as_str().unwrap_or("Tapo").to_string(),
                 kind: n["msgType"].as_str().unwrap_or_default().to_string(),
                 text: n["content"]

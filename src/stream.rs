@@ -1,5 +1,6 @@
 //! A visible camera owns at most one decoder and a single latest-frame slot.
 //! Retiring workers continue to count against the budget until they exit.
+use crate::capture::{self, Mp4Recorder};
 use crate::i18n::{Msg, NO_DECODER, SIGN_BACK_IN};
 use crate::{
     audio_out::Speaker,
@@ -8,6 +9,8 @@ use crate::{
 };
 use eframe::glow;
 use std::{
+    io,
+    path::PathBuf,
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex,
@@ -124,6 +127,9 @@ impl Stop {
 struct Inner {
     stop: Stop,
     video: GpuVideo,
+    latest: Mutex<Option<Arc<YuvFrame>>>,
+    last_sps_pps: Mutex<(Vec<u8>, Vec<u8>)>,
+    recorder: Mutex<Option<Mp4Recorder>>,
     audio: AtomicBool,
     ctx: Option<egui::Context>,
     metrics: Mutex<Metrics>,
@@ -143,9 +149,30 @@ impl Inner {
             return;
         }
         let dims = (picture.w, picture.h);
-        self.video.set_frame(picture);
+        let shared = Arc::new(picture);
+        *self.latest.lock().unwrap() = Some(shared.clone());
+        self.video.set_frame(shared);
         self.metrics.lock().unwrap().picture(dims, Instant::now());
         self.wake();
+    }
+    fn record_unit(&self, unit: &[u8], pts: Option<u64>, dims: (usize, usize)) {
+        {
+            let mut params = self.last_sps_pps.lock().unwrap();
+            let (sps, pps) = &mut *params;
+            capture::extract_sps_pps(unit, sps, pps);
+        }
+        let mut guard = self.recorder.lock().unwrap();
+        if let Some(rec) = guard.as_mut() {
+            let _ = rec.write_access_unit(unit, pts, dims);
+        }
+    }
+    fn finish_recording(&self) -> Option<PathBuf> {
+        let mut rec = self.recorder.lock().unwrap().take()?;
+        let path = rec.path.clone();
+        match rec.finish() {
+            Ok(n) if n > 0 => Some(path),
+            _ => None,
+        }
     }
 }
 pub struct Job {
@@ -160,6 +187,26 @@ impl Job {
             m.phase = Phase::Error(Msg("Pemutar berhenti", "Player stopped"));
         }
         m
+    }
+    pub fn latest_frame(&self) -> Option<Arc<YuvFrame>> {
+        self.feed.latest.lock().unwrap().clone()
+    }
+    pub fn start_recording(&self, path: PathBuf) -> io::Result<()> {
+        let (sps, pps) = self.feed.last_sps_pps.lock().unwrap().clone();
+        let rec = Mp4Recorder::create(path, sps, pps)?;
+        *self.feed.recorder.lock().unwrap() = Some(rec);
+        Ok(())
+    }
+    pub fn stop_recording(&self) -> Option<PathBuf> {
+        self.feed.finish_recording()
+    }
+    pub fn recording_elapsed(&self) -> Option<Duration> {
+        self.feed
+            .recorder
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(Mp4Recorder::elapsed)
     }
     pub fn paint(&self, ui: &egui::Ui, rect: egui::Rect) {
         self.feed.video.paint(ui, rect)
@@ -176,6 +223,9 @@ impl Job {
         let feed = Arc::new(Inner {
             stop: Stop::default(),
             video: GpuVideo::new(),
+            latest: Mutex::new(None),
+            last_sps_pps: Mutex::new((Vec::new(), Vec::new())),
+            recorder: Mutex::new(None),
             audio: AtomicBool::new(false),
             ctx,
             metrics: Mutex::new(Metrics::default()),
@@ -199,6 +249,7 @@ impl Job {
     }
     fn stop(self, gl: Option<&glow::Context>) -> JoinHandle<()> {
         self.feed.stop.cancel();
+        let _ = self.feed.finish_recording();
         self.handle.thread().unpark();
         if let Some(gl) = gl {
             self.feed.video.release(gl);
@@ -472,7 +523,12 @@ fn stream_once(cloud: &Cloud, s: &Source, f: &Inner) -> tapo_core::Result<()> {
             if let Some(frame) = dec.decode(&unit) {
                 last_frame = Instant::now();
                 any_video = true;
+                let dims = (frame.w, frame.h);
+                f.record_unit(&unit, pts, dims);
                 f.publish(frame);
+            } else {
+                let dims = f.metrics.lock().unwrap().dims;
+                f.record_unit(&unit, pts, dims);
             }
         }
         if last_frame.elapsed().as_secs() > 18 {
@@ -553,7 +609,12 @@ fn run_sample(index: usize, hd: bool, f: &Inner) {
             break;
         }
         if let Some(frame) = dec.decode(unit) {
+            let dims = (frame.w, frame.h);
+            f.record_unit(unit, None, dims);
             f.publish(frame);
+        } else {
+            let dims = f.metrics.lock().unwrap().dims;
+            f.record_unit(unit, None, dims);
         }
         next += Duration::from_micros(66_667);
         let now = Instant::now();

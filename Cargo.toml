@@ -3,7 +3,7 @@ resolver = "2"
 members = ["vendor/tapo-core"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Dhananjay <47073516+Dhananjay-JSR@users.noreply.github.com>"]
 edition = "2021"
 license = "MIT"
@@ -11,23 +11,15 @@ repository = "https://github.com/Dhananjay-JSR/tapo-camera-desktop"
 
 [package]
 name = "wintapo"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "WinTapo • Tapo Cameras for Windows"
 publish = false
 default-run = "WinTapo"
 
-[features]
-setup = []
-
 [[bin]]
 name = "WinTapo"
 path = "src/main.rs"
-
-[[bin]]
-name = "wintapo-setup"
-path = "src/bin/wintapo_setup.rs"
-required-features = ["setup"]
 
 [dependencies]
 tapo-core = { path = "vendor/tapo-core" }
@@ -38,9 +30,10 @@ openh264 = "0.9.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 png = "0.18"
+ring = "0.17"
 zeroize = "1"
 time = { version = "0.3", features = ["local-offset"] }
-windows-sys = { version = "0.61.2", features = ["Win32_System_Memory", "Win32_Security_Cryptography", "Win32_Security_Credentials", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader"] }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Memory", "Win32_Security_Cryptography", "Win32_Security_Credentials", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_UI_Shell", "Win32_System_Com", "Win32_System_Registry"] }
 
 [profile.dev]
 debug = 0

@@ -95,6 +95,9 @@ const STAGES: [(&str, u32); 14] = [
 ];
 impl Kit {
     /// Stress only the embedded samples. This never changes quality on a real camera.
+    pub fn output_dir(&self) -> PathBuf {
+        self.out.clone()
+    }
     pub fn hd_samples(&self) -> usize {
         if self.interactions.is_some() {
             return 0;

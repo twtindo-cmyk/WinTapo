@@ -1,11 +1,20 @@
-## WinTapo 0.1.0 for Windows x64
+## WinTapo v0.2.0 for Windows x64 (Portable only)
 
-- **Setup.exe** installs for your Windows account with optional shortcuts.
-- **Portable.zip** contains WinTapo.exe, the bilingual guide and licence notices. Extract it before launching.
-- **SHA256SUMS.txt** contains the SHA-256 checksums for both downloads.
+The redundant Windows Setup installer has been removed. WinTapo now ships in two clean editions: **Windows x64 Portable** (this release) and **Android TV** (`tv-v0.2.0`).
 
-Start with the offline demo or sign in with your TP-Link ID. Choose the Tapo app or email for verification. English (UK) is the default. Switch to Bahasa Indonesia with Ctrl+L.
+- **WinTapo-v0.2.0-Windows-x64-Portable.zip** — extract and run `WinTapo.exe` with no installation required.
+- **SHA256SUMS.txt** — SHA-256 checksum for verifying the archive.
 
-The grid supports up to nine visible feeds per page. New cameras paired to the same account appear on sync. Open one camera for HD, pan/tilt where supported, listening, hold-to-talk and microSD playback.
+### Highlights
 
-This independent client uses an unofficial cloud interface. Firmware, network quality and shared-device permissions affect available features. The builds are unsigned. The public repository includes test results, demo screenshots and a guide.
+- **Material 3 Expressive UI** with **System** (auto-follows Windows light/dark), **Dark** and **Light** themes.
+- **Decluttered layout**: removed `CLOUD` / `Tapo Cloud` badges, redundant `Cameras` heading and `SD · Low memory` text.
+- **Expandable grid layout button**: click `3×2` (or current size) to animate out `1×1`, `2×2`, `3×2` and `3×3` pills.
+- **Top-right live badge**: `LIVE` / `DEMO` / `REC MM:SS` stacked above resolution and FPS so camera top-left timestamps remain clear.
+- **Drag-to-swap order** on both the main grid tiles and sidebar camera list (stored locally as SHA-256 digests with **Reset order**).
+- **Hover-to-pause** per camera tile with **Settings → Remember paused cameras**.
+- **Screenshot (PNG) & MP4 stream recording** saved directly to your **Desktop**.
+- **M3 switches** for Privacy mode (confirms before turning on), Status LED and Manage cameras.
+- **English (UK)** default with **Bahasa Indonesia** toggle (`Ctrl+L` or Settings).
+
+The executable is unsigned. Verify with `Get-FileHash .\WinTapo-v0.2.0-Windows-x64-Portable.zip` against `SHA256SUMS.txt`. This independent client uses an unofficial cloud interface. Public screenshots use generated demo footage only.

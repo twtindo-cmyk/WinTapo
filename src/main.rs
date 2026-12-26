@@ -2,17 +2,20 @@
 mod app;
 mod audio_in;
 mod audio_out;
+mod capture;
 mod catalog;
 mod cloud;
 mod decode;
 mod i18n;
 mod mark;
+mod prefs;
 mod stream;
 mod style;
 mod talk;
 mod testkit;
 mod vault;
 mod video_gl;
+mod visibility;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);

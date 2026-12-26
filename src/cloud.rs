@@ -12,6 +12,7 @@ pub enum Action {
     Refresh(Cloud),
     Control(Cloud, String, Command),
     ProbePtz(Cloud, String),
+    QueryState(Cloud, String),
     History(Cloud),
     Clips(Cloud, String, String),
 }
@@ -27,6 +28,7 @@ pub enum Reply {
     Cameras(Vec<Camera>),
     Control(String, Command),
     Ptz(String, Option<bool>),
+    State(String, Option<bool>, Option<bool>),
     Alerts(Vec<Alert>),
     Clips(String, String, Vec<Clip>),
     Failed(Msg),
@@ -82,6 +84,10 @@ impl Action {
             Action::ProbePtz(c, id) => {
                 let res = c.probe_ptz(&id);
                 Reply::Ptz(id, res)
+            }
+            Action::QueryState(c, id) => {
+                let (privacy, led) = c.device_state(&id);
+                Reply::State(id, privacy, led)
             }
             Action::History(c) => {
                 let start = (time::OffsetDateTime::now_utc().unix_timestamp() - 86400) * 1000;

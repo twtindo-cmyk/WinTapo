@@ -12,7 +12,7 @@ use std::sync::{
 /// Shared video surface: the UI pushes the latest frame; the paint callback uploads and draws it.
 #[derive(Clone)]
 pub struct GpuVideo {
-    frame: Arc<Mutex<Option<YuvFrame>>>,
+    frame: Arc<Mutex<Option<Arc<YuvFrame>>>>,
     released: Arc<AtomicBool>,
     gl: Arc<Mutex<Option<GlObjects>>>,
 }
@@ -33,7 +33,7 @@ impl GpuVideo {
         }
     }
 
-    pub fn set_frame(&self, f: YuvFrame) {
+    pub fn set_frame(&self, f: Arc<YuvFrame>) {
         *self.frame.lock().unwrap() = Some(f);
     }
 
@@ -73,7 +73,7 @@ impl GpuVideo {
             let objs = guard.as_mut().unwrap();
             let next = frame.lock().unwrap().take();
             unsafe {
-                objs.draw(gl, next.as_ref(), &info);
+                objs.draw(gl, next.as_deref(), &info);
             }
         });
         ui.painter().add(egui::PaintCallback {

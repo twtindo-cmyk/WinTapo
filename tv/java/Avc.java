@@ -13,6 +13,17 @@ final class Avc {
         return a.length;
     }
 
+    static boolean isIdr(byte[] a) {
+        if (a == null) return false;
+        for (int i=find(a,0); i<a.length;) {
+            int start=i+(a[i+2]==1 ? 3 : 4);
+            if (start>=a.length) break;
+            if ((a[start]&31)==5) return true;
+            i=find(a,start+1);
+        }
+        return false;
+    }
+
     boolean key(byte[] a) {
         boolean idr=false;
         for (int i=find(a,0); i<a.length;) {

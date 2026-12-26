@@ -1,12 +1,15 @@
-## WinTapo TV · Android TV preview
+## WinTapo TV v0.2.0 (Android TV pre-release)
 
-Install **WinTapo-TV-v0.1.0-alpha.1-arm.apk** on an Android TV or Google TV with Android 7.0 or later and ARMv7 or ARM64. This is a sideloadable preview for testing. The target Changhong TV has not yet been tested in person.
+Install **WinTapo-TV-v0.2.0-arm.apk** on an Android TV or Google TV (Android 7.0+, ARMv7 or ARM64). This pre-release targets low-RAM TVs (1 GB) and has **not yet been verified on the physical Changhong TV**.
 
-- One live camera at a time. The viewer requests SD and sends H.264 to Android MediaCodec.
-- Use **OK** to open, **Left / Right** to switch feeds and **Back** to return to the list. Home stops the stream.
-- Try **Offline demo** to test decoding and the remote without an account. Sign in with your own TP-Link ID. Choose email or the Tapo app for two-step verification.
-- English (UK) and Bahasa Indonesia are included. Remembering the session is optional.
-- Video only. There is no audio, talk, playback, PTZ or multi-camera grid in this preview.
-- The APK only requests internet access. Compare its SHA-256 digest with the attached manifest before installation.
+### Highlights
 
-The native builds, manifest, signature, alignment, JNI calls and sample video headers have been checked. Live TV playback, memory use and device-specific compatibility still require a physical test. [Installation and test guide](https://github.com/twtindo-cmyk/WinTapo/blob/tv-v0.1.0-alpha.1/tv/README.md).
+- **Dark Material 3 Expressive 10-ft UI** with a 3-column camera grid (zero active decoders on the menu) and animated focus ring.
+- **Top-right live/demo/recording badges** keep the camera's top-left timestamp clear.
+- **Remote OSD controls** (press **OK** while watching): `◀ Prev`, `Pause/Resume`, `Screenshot`, `Record/Stop`, `Next ▶` and `Back`.
+- **Screenshot (PNG) & MP4 recording** saved to **`Download/WinTapo`** (`MediaStore.Downloads` on Android 10+; app Downloads folder on Android 7–9).
+- **Pause frees RAM** by stopping the stream immediately until resumed.
+- **Permissions**: still **`android.permission.INTERNET` only** (no storage, camera or mic permissions).
+- **Languages**: English (UK) and Bahasa Indonesia.
+
+Compare `WinTapo-TV-v0.2.0-arm.apk` against `SHA256SUMS.txt` before installing. Video only (no audio, talk, PTZ or multi-camera grid). [Installation guide](https://github.com/twtindo-cmyk/WinTapo/blob/tv-v0.2.0/tv/README.md).
