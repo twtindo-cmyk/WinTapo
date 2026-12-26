@@ -1,0 +1,25 @@
+# Design and verification notes
+
+## What the project set out to do
+
+View cameras away from home on an 8 GB Windows laptop, without a phone mirror or an always-on PC at home. The first design target was five cameras. A growing account needs a paged catalogue and a bounded number of decoders.
+
+| Input or constraint | Implementation | Observable result |
+|---|---|---|
+| TP-Link ID and optional two-step verification | Cloud sign-in with regional endpoints, app or email verification | Catalogue or a localised error. No passwords in settings |
+| A changing camera list | Walk cloud pages, deduplicate device IDs, retain selection by ID | New cameras appear after sync, including a replacement with the same total count |
+| Limited memory | A latest-frame slot per visible camera, OpenH264 and GPU colour conversion | Off-page workers stop. Focus requests one stream |
+| Slow or stale live video | Pace decoded frames against stream timestamps and repaint on delivery | [Field observations and reproducible demo checks](../test-results/Hasil-uji.md) |
+| Offline or shared devices | Sort offline tiles last and respect cloud permission errors | A device error does not automatically clear the account session |
+| MicroSD and talk | Stream clips through the relay. Release the talk session on button release or focus loss | Playback and transport were checked separately from audible output |
+| Two languages | Keep identity and status separate from displayed text | Ctrl+L keeps the view, search and camera selection |
+
+## Alternatives examined
+
+The original review compared [Topo at 422c058](https://github.com/filirnd/topo/tree/422c058f78d2d35bb59bc0cbd7dfb9998844819f) for cloud access and recordings with [TapFeed at bffe440](https://github.com/zaifears/TapFeed/tree/bffe4402c4358916748f5eaddbd55708bbaf1032) for its Rust and local player design. The project uses a native viewer and an adapted [Rust cloud core](https://github.com/Dhananjay-JSR/tapo-camera-desktop/tree/d93c539c68a70085a6eae5b83921c2473d76102a) so it can use the same route on and off the home network. Local-only access and an emulator were poor fits for the original constraints.
+
+## Reproducing a problem safely
+
+Include the Windows version, model family, firmware version, layout, selected quality and steps to reproduce. Distinguish a camera missing from the catalogue from a camera listed with no video. Try the offline demo to separate a rendering problem from a cloud or camera problem. When reporting memory use, include the resolution and whether the reading is private working set or total working set.
+
+The public project includes code, generated test media, design decisions and measured outcomes. Personal correspondence, account data, private test utilities and live camera captures are deliberately excluded.

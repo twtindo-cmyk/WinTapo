@@ -1,0 +1,79 @@
+running 40 tests
+test client::auth_tests::public_login_transport ... ignored, opt-in HTTPS connectivity only, no account or credentials
+test client::auth_tests::both_error_code_forms ... ok
+test client::auth_tests::credentials_follow_only_safe_account_origins ... ok
+test client::auth_tests::prefer_app_when_supported_and_keep_email_fallback ... ok
+test client::auth_tests::manual_email_never_sends_an_unexpected_push ... ok
+test client::auth_tests::saved_session_only_allows_valid_origins ... ok
+test device::paging_tests::future_ptz_and_fixed_series_recognition ... ok
+test client::auth_tests::accepted_code_is_consumed_even_if_discovery_is_offline ... ok
+test device::paging_tests::alternative_device_list_and_reduced_page_size ... ok
+test client::auth_tests::invalid_regional_origin_cannot_trigger_a_second_login ... ok
+test device::paging_tests::offline_is_not_the_same_as_unknown ... ok
+test device::paging_tests::overlapping_pages_do_not_hide_the_last_paired_camera ... ok
+test device::paging_tests::repeated_page_terminates_and_handles_plaintext_name ... ok
+test playback::tests::malformed_clips_and_duplicates_are_skipped ... ok
+test relay::interoperability::control_json_ack_and_heartbeat ... ok
+test relay::interoperability::explicit_quality_and_camera_preview ... ok
+test device::paging_tests::never_repeat_commands_on_timeouts_or_account_failures ... ok
+test device::paging_tests::permission_failure_not_misread_as_empty_account ... ok
+test playback::tests::playback_uses_camera_id_not_a_default ... ok
+test client::auth_tests::regional_mfa_and_service_discovery_with_offline_replies ... ok
+test device::paging_tests::many_server_pages_and_duplicates ... ok
+test relay::route_tests::no_duplicates_and_no_retry_on_cancellation_or_refusal ... ok
+test relay::route_tests::end_notification_does_not_read_next_video ... ok
+test relay::tests::parses_two_mp2t_parts ... ok
+test playback::tests::pages_inclusive_and_repeated_pages_stop ... ok
+test relay::tests::url_helpers ... ok
+test relay::interoperability::reject_large_encrypted_and_truncated_parts ... ok
+test relay::route_tests::drop_sends_one_stop_for_the_playback_user ... ok
+test relay::route_tests::route_failure_reports_safe_numeric_statuses ... ok
+test relay::route_tests::transport_fallback_preserves_signed_path_and_origin ... ok
+test sign::tests::matches_app_signature ... ok
+test talk::tests::accept_numeric_and_text_sessions_after_heartbeat ... ok
+test ts_mux::tests::roundtrips_through_demux ... ok
+test ts_mux::tests::standard_table_check_values ... ok
+test talk::tests::no_microphone_without_complete_acceptance ... ok
+test talk::tests::talk_request_places_method_inside_params ... ok
+test tsdemux::tests::fragmented_packets_pts_and_last_frame ... ok
+test tsdemux::tests::splits_video_and_audio ... ok
+test relay_socket::tests::cancelling_a_worker_interrupts_a_waiting_socket ... ok
+test relay_socket::tests::slow_receives_do_not_drop_partial_bytes ... ok
+
+test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+
+running 26 tests
+test app::catalogue_sync_intervals ... ok
+test audio_in::tests::alaw_anchors ... ok
+test audio_out::tests::g711_silence_decodes_near_zero ... ok
+test catalog::tests::offline_cameras_sort_after_online_and_unknown_preserving_focus ... ok
+test catalog::tests::sync_detects_new_ids_even_when_the_account_size_is_unchanged ... ok
+test catalog::tests::search_refresh_and_focus_follow_the_id ... ok
+test audio_in::tests::input_rate_and_bounded_backlog ... ok
+test cloud::tests::private_fields_never_become_messages ... ok
+test i18n::tests::uk_calendar_and_plural_forms ... ok
+test catalog::tests::translation_preserves_camera_identity_filter_and_page ... ok
+test stream::tests::live_burst_keeps_timing_without_adding_decode_time ... ok
+test stream::tests::live_clock_reanchors_on_stalls_missing_pts_and_discontinuities ... ok
+test stream::tests::live_burst_late_reanchors_without_dropping_second_frame ... ok
+test stream::tests::only_confirmed_offline_idle_tiles_skip_preview ... ok
+test decode::tests::decodes_to_packed_i420 ... ok
+test stream::tests::playback_pacing_survives_clock_wrap_and_gaps ... ok
+test stream::tests::stagger_and_transient_retry_helpers ... ok
+test catalog::tests::large_account_bounded_views ... ok
+test stream::tests::rate_counts_only_decoded_frames_and_resets_on_reconnect ... ok
+test vault::tests::missing_session_is_rejected ... ok
+test stream::tests::rapid_switch_never_spawns_more_than_the_budget ... ok
+test decode::tests::continuous_h264_delivers_inter_frames_and_drains_at_end ... ok
+test i18n::tests::both_languages_round_trip_without_account_data ... ok
+test stream::media_path::multipart_through_ts_to_sd_and_hd_pictures ... ok
+test vault::tests::isolated_dummy_roundtrip ... ok
+test stream::tests::real_h264_gops ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
