@@ -1,12 +1,16 @@
 # WinTapo
 
-An independent Tapo camera viewer for **Windows x64**, built with Rust, egui, OpenGL and OpenH264. It uses Tapo Cloud at home and away. No home server, port forwarding, emulator or FFmpeg installation is required. TP-Link does not maintain this project. The unofficial cloud interface can change.
+An independent Tapo camera viewer for **Windows x64** with a lightweight **Android TV preview**. It uses Tapo Cloud at home and away. No home server, port forwarding, emulator or FFmpeg installation is required. TP-Link does not maintain this project. The unofficial cloud interface can change.
 
 [Download for Windows](https://github.com/twtindo-cmyk/WinTapo/releases/tag/v0.1.0) · [User guide / Panduan](UserGuide.html) · [Test results](test-results/Hasil-uji.md) · [Design notes](docs/Design.md)
 
+[Android TV preview](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.1.0-alpha.1) · [TV installation and remote controls / Panduan TV](tv/README.md)
+
+The Android TV APK uses the same Rust cloud core with Android's video decoder. It requests one SD feed at a time and supports ARMv7 and ARM64. Try the offline demo first. Live playback and RAM use on a physical TV still need verification.
+
 ![Six-tile layout showing five synthetic feeds](test-results/five-sd-en-GB.png)
 
-## Get started
+## Get started on Windows
 
 - **Setup.exe** installs for the current user under `%LOCALAPPDATA%\Programs\WinTapo`. You can create shortcuts and uninstall from Windows Settings.
 - **Portable.zip** opens without installation. Extract the ZIP and run `WinTapo.exe`. Both versions use the same Windows profile for preferences and saved sessions. The executables are unsigned. Compare your download with the release's `SHA256SUMS.txt` using `Get-FileHash`.

@@ -1,0 +1,10 @@
+/target/
+/build/
+/dist/
+*.jks
+*.keystore
+*.p12
+*.pem
+*.properties
+*.apk
+*.idsig

@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "wintapo-tv"
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "MIT"
+
+[lib]
+name = "wintapo_tv"
+crate-type = ["cdylib"]
+
+[dependencies]
+tapo-core = { path = "../vendor/tapo-core" }
+jni = "0.21.1"
+serde_json = "1"
+zeroize = "1"
+
+[profile.release]
+strip = true
+opt-level = "s"
+codegen-units = 4
+panic = "abort"
