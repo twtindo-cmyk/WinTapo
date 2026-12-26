@@ -1,6 +1,6 @@
 # WinTapo TV (v0.3.0)
 
-[Download Android TV v0.3.0 APK](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.3.0) · [Windows Portable edition](../README.md) · [Android phones](../mobile/README.md)
+[Download Android TV v0.3.0 APK](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.3.0) · [Windows Portable edition](../README.md) · [Android phones](../mobile/README.md) · [Changelog](../CHANGELOG.md#tv-v030)
 
 WinTapo TV is an independent, lightweight Tapo viewer designed for TV remotes and low-memory Android TVs (1 GB RAM target). It has **not been tested on the physical Changhong TV yet**. The APK supports ARMv7 and ARM64 with Android 7.0 or later.
 

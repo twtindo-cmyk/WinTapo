@@ -1,6 +1,6 @@
 # WinTapo Mobile v0.3.0
 
-[Download for Android phones](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.3.0) · [Windows](../README.md) · [Android TV](../tv/README.md)
+[Download for Android phones](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.3.0) · [Windows](../README.md) · [Android TV](../tv/README.md) · [Changelog](../CHANGELOG.md#mobile-v030)
 
 This preview is a touch viewer for **ARM64 phones running Android 11 or later**. It targets Android 16 (API 36). Its own package `com.gantech.wintapo.mobile` and separate signing key let it coexist with TP-Link Tapo. Sign in separately in WinTapo. The apps do not share credentials, settings or saved sessions.
 

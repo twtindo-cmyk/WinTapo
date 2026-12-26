@@ -1,47 +1,83 @@
 # WinTapo
 
-WinTapo is an independent viewer for Tapo cameras. Use your TP-Link ID at home or away without setting up a home server or forwarding ports. The app uses an unofficial cloud interface that can change. TP-Link does not maintain WinTapo.
+Watch your **TP-Link Tapo cameras on Windows, an Android phone or Android TV**. Keep up to nine live feeds in view on a PC, check one camera from your phone or switch cameras with a TV remote.
 
-| v0.3.0 download | Choose this for | Guide |
-|---|---|---|
-| [Windows x64 Portable](https://github.com/twtindo-cmyk/WinTapo/releases/tag/v0.3.0) | A live camera grid, Talk, camera controls and microSD playback | [User guide / Panduan](UserGuide.html) |
-| [Android phone · ARM64](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.3.0) | A touchscreen phone running Android 11 or later | [Mobile guide](mobile/README.md) |
-| [Android TV · ARM](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.3.0) | A TV with a D-pad remote | [TV guide](tv/README.md) |
+Sign in with your TP-Link ID at home or away. No home server or port forwarding is required. WinTapo is an independent project that uses an unofficial cloud interface. TP-Link does not maintain it.
 
-Each release includes `SHA256SUMS.txt`. Compare the SHA-256 hash of your download with its entry before opening the file. All screenshots in this repository use generated footage.
+[What's new](#whats-new-in-v030) · [Full changelog](CHANGELOG.md) · [Bahasa Indonesia](#bahasa-indonesia) · [Test results](test-results/Hasil-uji.md)
 
-![Six-camera overview](test-results/five-sd-en-GB.png)
+## Download v0.3.0
 
-## Get started on Windows
+| Edition | Download | Requirements | Release notes and checksum |
+|---|---|---|---|
+| **Windows Portable** | [ZIP](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.3.0/WinTapo-v0.3.0-Windows-x64-Portable.zip) | Windows x64 | [Windows v0.3.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/v0.3.0) |
+| **Android phone** · Preview | [APK](https://github.com/twtindo-cmyk/WinTapo/releases/download/mobile-v0.3.0/WinTapo-Mobile-v0.3.0-arm64.apk) | Android 11+, ARM64 | [Mobile v0.3.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.3.0) |
+| **Android TV** · Preview | [APK](https://github.com/twtindo-cmyk/WinTapo/releases/download/tv-v0.3.0/WinTapo-TV-v0.3.0-arm.apk) | Android TV or Google TV 7+, ARMv7 or ARM64 | [TV v0.3.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.3.0) |
 
-1. Extract `WinTapo-v0.3.0-Windows-x64-Portable.zip` and run `WinTapo.exe`.
-2. Choose **Try the offline demo** to explore the grid and controls, or sign in with your TP-Link ID. If prompted, enter the verification code from the Tapo app or email.
-3. Click the grid size to choose **1×1**, **2×2**, **3×2** or **3×3**. Click a camera to open its live view.
-4. Use **Ctrl+L** or **Settings → Language** to switch between **English** and **Bahasa Indonesia**. The theme follows Windows by default.
+Compare your download with `SHA256SUMS.txt` from the same release. The Windows executable is unsigned. Both Android previews passed offline checks on a laptop and still need testing on physical devices.
 
-## What's new on Windows
+![WinTapo on Windows showing six camera tiles with generated demo footage](test-results/five-sd-en-GB.png)
 
-- **Talk** connects in one click. Click again to cancel while connecting or disconnect when **Mic on · Stop** appears. **Listen** plays camera audio and pauses while Talk is open. Switching to another app can leave the microphone active. Click **Stop** before stepping away.
-- **Always on top** keeps WinTapo above ordinary windows. The pin points down when active and left when off. To see the effect, resize WinTapo and select an overlapping window.
-- **Camera list** loads when you sign in or restore a session. After pairing a camera in the official Tapo app with the same account, choose **Settings → Camera list → Refresh**. WinTapo no longer polls the list or reloads it when you switch windows.
-- **Camera order** is shared by the sidebar and grid. Hover over a row or tile to reveal its drag handle, then drag it onto another camera to swap positions. **Manage** shows the hidden count inside the dialogue. A door and arrow mark **Sign out** beside Settings.
-- **Resolution** shows the actual video frame height. The grid requests SD from each camera. One camera may deliver 720p while another delivers 360p. Hover over the resolution badge on live video to compare the requested quality with the dimensions received.
+## What's new in v0.3.0
 
-![Focused camera and audio controls](test-results/player-en-GB.png)
+- **[Windows](CHANGELOG.md#windows-v030)** · Click **Talk** once to connect and again to stop. Moving the pointer away keeps the connection open. A green pin pointing down confirms **Always on top** is active.
+- **[Android phones](CHANGELOG.md#mobile-v030)** · The first phone edition adds portrait and landscape viewing, SD/HD selection and camera audio. It installs alongside the official Tapo app.
+- **[Android TV](CHANGELOG.md#tv-v030)** · Settings now includes manual refresh. If a stream drops during recording, the player tries to save the MP4 before closing.
 
-## Viewing and saving video
+[See every release, feature and fix →](CHANGELOG.md)
 
-On Windows, **Ctrl+click** sidebar rows to view a subset. Right-click a camera or open **Manage** to hide it on this computer. Hover over a tile and click **Pause** to suspend that stream. **Settings → Remember paused cameras** preserves those pauses across restarts. The tile and single-camera controls save PNG screenshots and video-only MP4 files to the Desktop.
+## Choose an edition
 
-**WinTapo Mobile** is a separate app (`com.gantech.wintapo.mobile`) that can run alongside the official Tapo app. The ARM64 build targets Android 16. Tap a camera for SD or HD video and use Listen for supported camera audio. **WinTapo TV** (`io.wintapo.tv`) uses one SD stream at a time. Press **OK** during playback to open the remote controls.
+| Feature | Windows | Android phone | Android TV |
+|---|---|---|---|
+| Live view | Up to 9 feeds per page | 1 feed | 1 feed |
+| Video quality | SD grid, SD or HD in single view | SD or HD | SD |
+| Audio | Listen and Talk | Listen | Video only |
+| Pan/tilt and microSD playback | Supported cameras | — | — |
+| PNG screenshots and silent MP4 recordings | Desktop | `Download/WinTapo` | Downloads¹ |
+| Controls | Mouse and keyboard | Touch | D-pad and OK |
 
-On Android, captures go to `Download/WinTapo` on Android 10 and later. Older TVs use the app's own downloads folder. Screenshots require Android 8 or later. Talk, pan/tilt controls and microSD playback are available on Windows with supported cameras. The Android builds still need physical device testing.
+¹ TV screenshots require Android 8 or later. Android 10 and later use `Download/WinTapo`. Older TVs use the app's own Downloads folder. Features vary with camera model, firmware and account permissions.
 
-## Account privacy on Windows
+## Get started
 
-WinTapo does not save passwords or verification codes. **Keep me signed in on this laptop** stores the session in Windows Credential Manager (`WinTapo/Tapo/v1`). To remove it, sign out before deleting the portable folder. Preferences under `%LOCALAPPDATA%\WinTapo\` include language, theme and the option to remember pauses. WinTapo stores camera order, hidden cameras and saved pauses as SHA-256 digests.
+Try the offline demo to explore the controls without an account. For live video, pair your cameras in the official Tapo app first. Sign in to WinTapo with the same TP-Link ID. If prompted, verify through the Tapo app or email.
 
-## Build on Windows x64
+**Windows.** Extract the ZIP and open `WinTapo.exe`. Choose a grid size or **Ctrl+click** camera names to make your own view. Drag a tile onto another to swap positions. Hover over a tile to pause it, take a screenshot or start recording. Open **Settings → Camera list → Refresh** after adding a camera.
+
+**[Android phone](mobile/README.md).** Install the ARM64 phone APK. Tap a camera, then tap the picture to show playback controls. Audio starts muted. Choose **Listen** to hear supported camera audio.
+
+**[Android TV](tv/README.md).** Install the TV APK. Select a camera with the D-pad and press **OK**. Press **OK** again for playback controls or **Back** to return to the list.
+
+### A closer look on Windows
+
+![Single-camera view with playback controls, pan and tilt, privacy and LED switches](test-results/player-en-GB.png)
+
+- **Talk** pauses incoming audio while you speak. Wait for **Mic on · Stop** before speaking. Switching apps can leave your microphone active. Click **Stop** before stepping away.
+- **Resolution** shows the height of the video received. Hover over the badge to see both the requested quality and the decoded frame size. The same SD request can produce 360p on one camera and 720p on another.
+- **Manage** lets you hide cameras on this PC without removing them from Tapo. **Settings → Remember paused cameras** keeps pauses across restarts.
+
+The ZIP includes the [bilingual user guide](UserGuide.html). Open it locally in a browser.
+
+## Bahasa Indonesia
+
+WinTapo membantu kamu memantau kamera Tapo dari laptop, HP Android, atau Android TV. Coba demo tanpa akun, atau masuk dengan TP-Link ID yang dipakai di aplikasi Tapo. Semua edisi mendukung bahasa Inggris dan Bahasa Indonesia.
+
+- **Windows** · Ekstrak ZIP, lalu buka `WinTapo.exe`. Tekan **Ctrl+L** untuk berganti bahasa. Klik **Bicara** sekali untuk menyambung dan klik lagi untuk berhenti. Setelah menambah kamera, pilih **Pengaturan → Daftar kamera → Perbarui**.
+- **[HP Android](mobile/README.md#panduan-ringkas)** · Pilih APK Mobile untuk HP ARM64. WinTapo bisa dipasang berdampingan dengan Tapo. Ketuk layar untuk menampilkan kontrol.
+- **[Android TV](tv/README.md)** · Pilih APK TV. Gunakan tombol arah dan **OK** pada remote untuk memilih kamera. Tekan **OK** lagi untuk melihat kontrol.
+
+[Baca ringkasan perubahan setiap versi](CHANGELOG.md)
+
+## Account privacy
+
+WinTapo does not save passwords or verification codes. Saving a session is optional. Windows uses Credential Manager (`WinTapo/Tapo/v1`). Android uses Android Keystore to protect the saved session. Sign out to remove the session before deleting a portable copy.
+
+Windows preferences live under `%LOCALAPPDATA%\WinTapo\`. The camera order, hidden list and saved pauses use SHA-256 digests of camera IDs. Both Android apps request Internet access only. The screenshots above use generated footage.
+
+## Build and test
+
+On Windows x64, run the following from the repository root.
 
 ```powershell
 .\Build.ps1 -Test -Package
@@ -49,14 +85,8 @@ WinTapo does not save passwords or verification codes. **Keep me signed in on th
 .\Build.ps1 -Test -Package -Offline
 ```
 
-The script compiles `WinTapo.exe`, stages the guide and licence notices, and creates `dist\WinTapo-v0.3.0-Windows-x64-Portable.zip` and `dist\SHA256SUMS.txt`. See [test results](test-results/Hasil-uji.md) and [design notes](docs/Design.md).
-
-## Bahasa Indonesia
-
-Di Windows, ekstrak ZIP portabel lalu buka `WinTapo.exe`. Tekan **Ctrl+L** untuk beralih ke **Bahasa Indonesia**. Setelah menambahkan kamera di aplikasi Tapo, buka **Pengaturan → Daftar kamera → Perbarui**. Klik **Bicara** sekali untuk menyambungkan mikrofon. Klik **Mik aktif · Stop** untuk memutus sambungan sebelum beralih aplikasi.
-
-Untuk HP Android 11 ke atas dengan prosesor ARM64, pilih **WinTapo Mobile**. Aplikasi ini bisa dipasang berdampingan dengan Tapo. Untuk televisi yang dikendalikan dengan remote, pilih **WinTapo TV**.
+The script builds the portable ZIP, guide, licence notices and checksum under `dist\`. See the [phone build guide](mobile/README.md), [TV build guide](tv/README.md), [verification results](test-results/Hasil-uji.md) and [design notes](docs/Design.md).
 
 ## Licence and credits
 
-[MIT](LICENSE). Builds on [Tapo Camera Desktop](https://github.com/Dhananjay-JSR/tapo-camera-desktop), [Topo](https://github.com/filirnd/topo) and [go2rtc](https://github.com/AlexxIT/go2rtc). See [third-party notices](licenses/). Tapo and TP-Link are trademarks of their respective owners.
+[MIT](LICENSE). Built on [Tapo Camera Desktop](https://github.com/Dhananjay-JSR/tapo-camera-desktop), [Topo](https://github.com/filirnd/topo) and [go2rtc](https://github.com/AlexxIT/go2rtc). See [third-party notices](licenses/). Tapo and TP-Link are trademarks of their respective owners.
