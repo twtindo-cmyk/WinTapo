@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self' file:">
 <title>WinTapo · User Guide / Panduan Pengguna</title>
 <style>
+@font-face{font-family:"Google Sans Flex";src:url("assets/fonts/GoogleSansFlex-Regular.ttf") format("truetype");font-weight:400}
+@font-face{font-family:"Google Sans Flex";src:url("assets/fonts/GoogleSansFlex-SemiBold.ttf") format("truetype");font-weight:600 900}
 :root{color-scheme:dark;--page:#0e1413;--panel:#171f1e;--fg:#e6efec;--sub:#9fb2ac;--accent:#63dfb7;--line:#2e3a37;--tint:#06523f}
-*{box-sizing:border-box}body{margin:0 auto;padding:clamp(18px,4vw,48px);max-width:970px;font:16px/1.62 "Segoe UI",sans-serif;background:var(--page);color:var(--fg)}
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(18px,4vw,48px);max-width:970px;font:16px/1.62 "Google Sans Flex","Segoe UI",sans-serif;background:var(--page);color:var(--fg)}
 header,nav,.brand,.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:22px;border-bottom:1px solid var(--line)}
 .brand{font-size:25px;letter-spacing:-.6px;font-weight:650}.logo{background:var(--accent);color:var(--page);display:grid;place-items:center;width:36px;height:36px;border-radius:11px}
 .logo:before{content:"";width:15px;height:15px;border:3px solid currentColor;border-radius:7px;background:radial-gradient(circle,currentColor 0 3px,transparent 4px)}
@@ -25,15 +27,15 @@ aside{margin-top:14px;padding:14px 19px;border-radius:14px;background:#102b25;bo
 dl{display:grid;grid-template-columns:minmax(98px,auto) 1fr;gap:8px 14px;align-items:baseline}dd{margin:0}
 footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-top:1px solid var(--line)}
 @media(max-width:670px){.grid{grid-template-columns:1fr}header{align-items:flex-start;gap:16px}}
-@media print{body{color-scheme:light;--page:white;--fg:black;--sub:#292929;--accent:#065c48;--tint:#e9f6f2;--line:#dadada;--panel:white;font:11pt/1.35 "Segoe UI",sans-serif;padding:0}nav{display:none}h2{break-after:avoid}section,aside,li{break-inside:avoid}}
+@media print{body{color-scheme:light;--page:white;--fg:black;--sub:#292929;--accent:#065c48;--tint:#e9f6f2;--line:#dadada;--panel:white;font:11pt/1.35 "Google Sans Flex","Segoe UI",sans-serif;padding:0}nav{display:none}h2{break-after:avoid}section,aside,li{break-inside:avoid}}
 </style></head><body>
 <input type="radio" name="language" id="en" checked><input type="radio" name="language" id="id">
 <header><div class="brand"><span class="logo" aria-hidden="true"></span>WinTapo</div>
 <nav aria-label="Language / Bahasa"><label for="en" lang="en-GB">English</label><label for="id" lang="id">Bahasa Indonesia</label></nav></header>
 <article lang="en-GB">
-<p class="version">WINDOWS X64 PORTABLE &nbsp; / &nbsp; VERSION 0.3.0</p>
+<p class="version">WINDOWS X64 PORTABLE &nbsp; / &nbsp; VERSION 0.4.0</p>
 <h1>View your Tapo cameras on Windows</h1>
-<p class="lead">Extract <b>WinTapo-v0.3.0-Windows-x64-Portable.zip</b> and run <b>WinTapo.exe</b>. You can view online cameras at home or away without opening router ports.</p>
+<p class="lead">Extract <b>WinTapo-v0.4.0-Windows-x64-Portable.zip</b> and run <b>WinTapo.exe</b>. You can view online cameras at home or away without opening router ports.</p>
 <div class="grid">
 <section><h3>Try it without an account</h3>
 <p>Choose <b>Try the offline demo</b> to arrange cameras, pause a stream or save a clip. The demo uses generated footage. Listen and Talk require a live camera.</p></section>
@@ -48,6 +50,8 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 </ol>
 <p>While listening, <b>Check speakers</b> indicates a problem with the Windows output device. <b>No audio</b> means WinTapo has received no playable audio from the camera for three seconds. The message clears when audio returns.</p>
 <aside><b>Microphone privacy</b> &nbsp; Releasing the mouse, moving the pointer or switching to another app can leave your microphone on. Click <b>Stop</b> before stepping away. Minimising WinTapo, leaving the live view, pausing video or losing the live feed also ends Talk.</aside>
+<h2>Read a camera label</h2>
+<p><b>Model C500 - Hardware version 1.0</b> identifies the camera model and its hardware revision. A compact view can shorten the label to <b>C500 · HW 1.0</b>. Hover over the label or open the camera for details. WinTapo omits the version when it is unavailable.</p>
 <h2>Arrange and manage cameras</h2>
 <ul>
 <li><b>Layout</b> — click the grid size to choose <b>1×1</b>, <b>2×2</b>, <b>3×2</b> or <b>3×3</b>. Hover over a tile or sidebar row to reveal the six-dot drag handle. Drag one camera onto another to swap their positions. The grid and sidebar share the saved order.</li>
@@ -72,13 +76,13 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <dt><kbd>F11</kbd> &nbsp;<kbd>Esc</kbd></dt><dd>Toggle full screen with F11. Press Esc to close a menu, leave full screen or exit the current view.</dd></dl>
 <aside><b>Signing out</b> &nbsp; If you choose <b>Keep me signed in on this laptop</b>, anyone using your unlocked Windows profile can open WinTapo. Click the door-and-arrow icon beside Settings and confirm <b>Sign out</b> to remove the saved session from Windows Credential Manager (<code>WinTapo/Tapo/v1</code>). Deleting the portable folder leaves the session intact.</aside>
 <h2>Using Android</h2>
-<p>For a touchscreen phone running Android 11 or later on ARM64, choose <b>WinTapo Mobile</b> (<code>com.gantech.wintapo.mobile</code>). It installs alongside the official Tapo app. For a TV with a remote, choose <b>WinTapo TV</b>. Talk, pan/tilt controls and microSD playback are Windows features.</p>
+<p>For a touchscreen phone running Android 9 or later on ARM64, choose <b>WinTapo Mobile</b> (<code>com.gantech.wintapo.mobile</code>). It installs alongside the official Tapo app. The phone opens a live grid of up to six muted SD feeds per page. Tap a picture for single-camera controls or tap its name for hardware details. Android 10 and later save captures in <b>Download/WinTapo</b>. Android 9 uses the app’s own Downloads folder. Copy any files you want to keep before uninstalling. For a TV with a remote, choose <b>WinTapo TV</b>. Talk, pan/tilt controls and microSD playback are Windows features.</p>
 <footer>WinTapo is an independent viewer that uses an unofficial cloud interface. It does not save passwords or verification codes. Files under <code>%LOCALAPPDATA%\WinTapo\</code> store language, theme, the option to remember pauses and SHA-256 digests for hidden, paused and ordered cameras.</footer>
 </article>
 <article lang="id">
-<p class="version">WINDOWS X64 PORTABEL &nbsp; / &nbsp; VERSI 0.3.0</p>
+<p class="version">WINDOWS X64 PORTABEL &nbsp; / &nbsp; VERSI 0.4.0</p>
 <h1>Pantau kamera Tapo dari laptop Windows</h1>
-<p class="lead">Ekstrak <b>WinTapo-v0.3.0-Windows-x64-Portable.zip</b> lalu buka <b>WinTapo.exe</b>. Kamu bisa memantau kamera yang terhubung ke internet dari rumah maupun saat bepergian tanpa membuka port router.</p>
+<p class="lead">Ekstrak <b>WinTapo-v0.4.0-Windows-x64-Portable.zip</b> lalu buka <b>WinTapo.exe</b>. Kamu bisa memantau kamera yang terhubung ke internet dari rumah maupun saat bepergian tanpa membuka port router.</p>
 <div class="grid">
 <section><h3>Coba tanpa akun</h3>
 <p>Pilih <b>Coba demo offline</b> untuk mengatur kamera, menjeda tayangan, atau menyimpan klip. Demo menggunakan video buatan. Fitur Dengar dan Bicara memerlukan tayangan langsung dari kamera.</p></section>
@@ -93,6 +97,8 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 </ol>
 <p>Saat fitur Dengar aktif, pesan <b>Cek speaker</b> menandakan masalah pada perangkat keluaran suara di Windows. <b>Tanpa audio</b> berarti selama tiga detik WinTapo belum menerima suara yang bisa diputar dari kamera. Pesan hilang saat suara kembali.</p>
 <aside><b>Privasi mikrofon</b> &nbsp; Mikrofon bisa tetap aktif saat kamu melepas tombol mouse, menggeser kursor, atau beralih aplikasi. Klik <b>Stop</b> sebelum meninggalkan laptop. Sambungan juga terputus jika kamu meminimalkan jendela WinTapo, keluar dari tayangan langsung, menjeda video, atau kehilangan sinyal video.</aside>
+<h2>Membaca label kamera</h2>
+<p><b>Model C500 - Versi perangkat keras 1.0</b> menunjukkan model kamera dan revisi perangkat kerasnya. Jika ruang terbatas, label bisa disingkat menjadi <b>C500 · HW 1.0</b>. Arahkan kursor ke label atau buka kamera untuk melihat detailnya. Versi hanya ditampilkan jika tersedia.</p>
 <h2>Atur dan kelola kamera</h2>
 <ul>
 <li><b>Tata letak</b> — klik ukuran grid untuk memilih <b>1×1</b>, <b>2×2</b>, <b>3×2</b>, atau <b>3×3</b>. Arahkan kursor ke kotak kamera atau baris di daftar kiri agar pegangan enam titik muncul. Seret satu kamera ke kamera lain untuk menukar posisi. Grid dan daftar kiri memakai urutan tersimpan yang sama.</li>
@@ -117,6 +123,6 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <dt><kbd>F11</kbd> &nbsp;<kbd>Esc</kbd></dt><dd>Tekan F11 untuk beralih ke layar penuh atau kembali. Tekan Esc untuk menutup menu, keluar dari layar penuh, atau kembali ke tampilan sebelumnya.</dd></dl>
 <aside><b>Keluar dari akun</b> &nbsp; Jika kamu memilih <b>Ingat sesi di laptop ini</b>, siapa pun yang memakai profil Windows yang terbuka bisa mengakses WinTapo. Klik ikon pintu dengan panah di samping Pengaturan lalu pilih <b>Keluar</b> untuk menghapus sesi dari Windows Credential Manager (<code>WinTapo/Tapo/v1</code>). Menghapus folder portabel saja tidak menghapus sesi.</aside>
 <h2>Menggunakan Android</h2>
-<p>Untuk HP layar sentuh ARM64 dengan Android 11 ke atas, pilih <b>WinTapo Mobile</b> (<code>com.gantech.wintapo.mobile</code>). Aplikasi ini bisa dipasang berdampingan dengan Tapo. Untuk TV dengan remote, pilih <b>WinTapo TV</b>. Fitur Bicara, kendali arah kamera, dan pemutaran microSD tersedia di Windows.</p>
+<p>Untuk HP layar sentuh ARM64 dengan Android 9 ke atas, pilih <b>WinTapo Mobile</b> (<code>com.gantech.wintapo.mobile</code>). Aplikasi ini bisa dipasang berdampingan dengan Tapo. Di HP, tampilan awal memuat hingga enam video SD tanpa suara per halaman. Ketuk gambar untuk membuka pemutar atau ketuk namanya untuk melihat detail perangkat. Pada Android 10 ke atas, hasil tangkapan masuk ke <b>Download/WinTapo</b>. Android 9 memakai folder unduhan milik aplikasi. Salin file yang ingin disimpan sebelum menghapus aplikasi. Untuk TV dengan remote, pilih <b>WinTapo TV</b>. Fitur Bicara, kendali arah kamera, dan pemutaran microSD tersedia di Windows.</p>
 <footer>WinTapo adalah aplikasi independen yang memakai antarmuka cloud tidak resmi. WinTapo tidak menyimpan kata sandi atau kode verifikasi. File di <code>%LOCALAPPDATA%\WinTapo\</code> menyimpan bahasa, tema, opsi ingat jeda, serta hash SHA-256 untuk urutan kamera, kamera tersembunyi, dan kamera yang dijeda.</footer>
 </article></body></html>

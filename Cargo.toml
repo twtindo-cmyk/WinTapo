@@ -3,7 +3,7 @@ resolver = "2"
 members = ["vendor/tapo-core"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 authors = ["Dhananjay <47073516+Dhananjay-JSR@users.noreply.github.com>"]
 edition = "2021"
 license = "MIT"
@@ -11,7 +11,7 @@ repository = "https://github.com/Dhananjay-JSR/tapo-camera-desktop"
 
 [package]
 name = "wintapo"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "WinTapo • Tapo Cameras for Windows"
 publish = false

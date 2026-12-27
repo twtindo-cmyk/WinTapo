@@ -134,6 +134,13 @@ impl GlObjects {
             }
             let vao = gl.create_vertex_array().ok()?;
             let tex = [make_tex(gl)?, make_tex(gl)?, make_tex(gl)?];
+            gl.use_program(Some(program));
+            for (unit, name) in ["texY", "texU", "texV"].into_iter().enumerate() {
+                if let Some(loc) = gl.get_uniform_location(program, name) {
+                    gl.uniform_1_i32(Some(&loc), unit as i32);
+                }
+            }
+            gl.use_program(None);
             Some(GlObjects {
                 program,
                 vao,
@@ -156,9 +163,9 @@ impl GlObjects {
         gl.viewport(vp.left_px, vp.from_bottom_px, vp.width_px, vp.height_px);
         gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1); // R8 rows aren't 4-byte aligned
         gl.use_program(Some(self.program));
-        for (unit, name) in ["texY", "texU", "texV"].into_iter().enumerate() {
+        for (unit, tex) in self.tex.iter().enumerate() {
             gl.active_texture(glow::TEXTURE0 + unit as u32);
-            gl.bind_texture(glow::TEXTURE_2D, Some(self.tex[unit]));
+            gl.bind_texture(glow::TEXTURE_2D, Some(*tex));
             if let Some(f) = frame {
                 let (w, h, data) = match unit {
                     0 => (f.w, f.h, &f.y),
@@ -191,16 +198,20 @@ impl GlObjects {
                     );
                 }
             }
-            if let Some(loc) = gl.get_uniform_location(self.program, name) {
-                gl.uniform_1_i32(Some(&loc), unit as i32);
-            }
         }
         if let Some(f) = frame {
             self.size = (f.w, f.h);
         }
         gl.bind_vertex_array(Some(self.vao));
         gl.draw_arrays(glow::TRIANGLES, 0, 3);
-        gl.active_texture(glow::TEXTURE0);
+        // Leave no camera texture on auxiliary units when the egui painter
+        // resumes, especially when the next update will retire this tile.
+        gl.bind_vertex_array(None);
+        gl.use_program(None);
+        for unit in (0..3).rev() {
+            gl.active_texture(glow::TEXTURE0 + unit);
+            gl.bind_texture(glow::TEXTURE_2D, None);
+        }
         gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 4);
     }
 }

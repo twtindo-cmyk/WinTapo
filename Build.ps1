@@ -69,7 +69,9 @@ try {
             Remove-Item -Force
         $stage = Join-Path $dist 'WinTapo-Windows-x64-Portable'
         New-Item -ItemType Directory -Force -Path (Join-Path $stage 'licenses') | Out-Null
-        $files = @('WinTapo.exe','UserGuide.html','LICENSE','licenses/LLVM.txt',
+        New-Item -ItemType Directory -Force -Path (Join-Path $stage 'assets\fonts') | Out-Null
+        $files = @('WinTapo.exe','UserGuide.html','LICENSE','licenses/LLVM.txt','licenses/GoogleSansFlex-OFL.txt',
+            'assets/fonts/GoogleSansFlex-Regular.ttf','assets/fonts/GoogleSansFlex-SemiBold.ttf',
             'licenses/OpenH264-BSD.txt','licenses/OpenH264-Rust-BSD.txt',
             'licenses/Rust-dependencies.txt','licenses/Tapo-Desktop-MIT.txt','licenses/Topo-MIT.txt')
         foreach ($name in $files) {

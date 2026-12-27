@@ -308,8 +308,17 @@ impl Pool {
         ctx: Option<&egui::Context>,
     ) {
         self.reap();
+        // On the affected Windows laptop the Intel OpenGL driver has crashed
+        // during view changes. Drain outstanding draws once before retiring a
+        // batch of video textures. Steady-state playback never waits here.
+        let mut drain = gl;
         for i in (0..self.live.len()).rev() {
             if !want.contains(&self.live[i].source) {
+                if let Some(context) = drain.take() {
+                    use glow::HasContext;
+                    // All GPU work and resource retirement run on the UI thread.
+                    unsafe { context.finish() };
+                }
                 let job = self.live.swap_remove(i);
                 self.retiring.push((job.source.id.clone(), job.stop(gl)));
             }

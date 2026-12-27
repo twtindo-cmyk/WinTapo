@@ -104,29 +104,50 @@ pub fn p(ui: &Ui) -> Palette {
 
 pub fn setup(ctx: &Context, dark: bool) {
     let mut fonts = FontDefinitions::default();
+    // egui 0.29 has no weight axis. Ship the same offline faces as Android.
+    for (name, family, bytes) in [
+        (
+            "Google Sans Flex",
+            FontFamily::Proportional,
+            &include_bytes!("../assets/fonts/GoogleSansFlex-Regular.ttf")[..],
+        ),
+        (
+            "Google Sans Flex SemiBold",
+            FontFamily::Name("Strong".into()),
+            &include_bytes!("../assets/fonts/GoogleSansFlex-SemiBold.ttf")[..],
+        ),
+    ] {
+        let mut chain = fonts.families[&FontFamily::Proportional].clone();
+        fonts
+            .font_data
+            .insert(name.into(), FontData::from_static(bytes));
+        chain.insert(0, name.to_owned());
+        fonts.families.insert(family, chain);
+    }
+    // Preserve Windows' private-use icon glyphs separately from app text.
     let win = std::path::PathBuf::from(
         std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into()),
     )
     .join("Fonts");
-    for (name, file) in [
-        ("Segoe", "segoeui.ttf"),
-        ("Strong", "seguisb.ttf"),
-        ("Symbols", "segmdl2.ttf"),
-    ] {
-        let family = if name == "Segoe" {
-            FontFamily::Proportional
-        } else {
-            FontFamily::Name(name.into())
-        };
-        let mut chain = fonts.families[&FontFamily::Proportional].clone();
-        if let Ok(bytes) = std::fs::read(win.join(file)) {
-            fonts
-                .font_data
-                .insert(name.into(), FontData::from_owned(bytes));
-            chain.insert(0, name.to_owned());
+    if let Ok(bytes) = std::fs::read(win.join("segoeui.ttf")) {
+        fonts
+            .font_data
+            .insert("Fallback".into(), FontData::from_owned(bytes));
+        for role in [FontFamily::Proportional, FontFamily::Name("Strong".into())] {
+            let chain = fonts.families.get_mut(&role).unwrap();
+            chain.insert(chain.len().min(2), "Fallback".to_owned());
         }
-        fonts.families.insert(family, chain);
     }
+    let mut chain = fonts.families[&FontFamily::Proportional].clone();
+    if let Ok(bytes) = std::fs::read(win.join("segmdl2.ttf")) {
+        fonts
+            .font_data
+            .insert("Symbols".into(), FontData::from_owned(bytes));
+        chain.insert(0, "Symbols".to_owned());
+    }
+    fonts
+        .families
+        .insert(FontFamily::Name("Symbols".into()), chain);
     ctx.set_fonts(fonts);
     apply_theme(ctx, dark);
 }
@@ -221,7 +242,11 @@ pub fn glyph(ui: &Ui, x: f32, y: f32, t: &str, size: f32, c: Color32) {
         .text(pos2(x, y), Align2::CENTER_CENTER, t, sym(size), c);
 }
 pub fn clipped(ui: &Ui, r: Rect, t: &str, size: f32, c: Color32) {
-    let layout = ui.painter().layout_no_wrap(t.to_owned(), bold(size), c);
+    clipped_font(ui, r, t, bold(size), c);
+}
+fn clipped_font(ui: &Ui, r: Rect, t: &str, font: FontId, c: Color32) {
+    let size = font.size;
+    let layout = ui.painter().layout_no_wrap(t.to_owned(), font, c);
     let wide = layout.rect.width() > r.width();
     let width = if wide { r.width() - 15. } else { r.width() };
     let clip = rect(r.left(), r.top(), width, r.height());
@@ -234,6 +259,67 @@ pub fn clipped(ui: &Ui, r: Rect, t: &str, size: f32, c: Color32) {
         );
     if wide {
         right(ui, r.right(), r.center().y, "…", size, c);
+    }
+}
+/// Keep the full hardware label wherever it fits. On compact tiles, use a
+/// labelled abbreviation and offer the complete text on hover.
+pub fn camera_details(
+    ui: &Ui,
+    bounds: Rect,
+    language: crate::i18n::Lang,
+    camera: &tapo_core::Camera,
+    extra: &str,
+    size: f32,
+    colour: Color32,
+) {
+    let label = |compact| {
+        let model = language.camera_label(camera, compact);
+        if extra.is_empty() {
+            model
+        } else {
+            format!("{model}  ·  {extra}")
+        }
+    };
+    let full = label(false);
+    let font = normal(size);
+    let width = ui
+        .painter()
+        .layout_no_wrap(full.clone(), font.clone(), colour)
+        .size()
+        .x;
+    if width <= bounds.width() {
+        text(ui, bounds.left(), bounds.center().y, full, size, colour);
+    } else {
+        let mut short = label(true);
+        if let Some(hw) = &camera.hardware_version {
+            if ui
+                .painter()
+                .layout_no_wrap(short.clone(), font.clone(), colour)
+                .size()
+                .x
+                > bounds.width()
+            {
+                short = format!("{} · HW {hw}", camera.model_name());
+                if !extra.is_empty() {
+                    short.push_str("  ·  ");
+                    short.push_str(extra);
+                }
+            }
+        }
+        clipped_font(ui, bounds, &short, font, colour);
+        if ui.is_enabled()
+            && ui.rect_contains_pointer(bounds)
+            && !ui.input(|i| i.pointer.any_down())
+        {
+            egui::show_tooltip_at_pointer(
+                ui.ctx(),
+                ui.layer_id(),
+                ui.id().with(("details", &camera.id)),
+                |ui| {
+                    ui.label(full);
+                },
+            );
+        }
     }
 }
 pub fn wrap(ui: &Ui, r: Rect, t: &str, size: f32, c: Color32) {

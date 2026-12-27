@@ -133,23 +133,21 @@ impl App {
         } else {
             ""
         };
-        text(
+        let stream_label = if self.demo {
+            l.t("Demo offline", "Offline demo")
+        } else if self.playing.is_some() {
+            l.t("Rekaman microSD", "microSD recording")
+        } else if self.hd {
+            "Live HD"
+        } else {
+            "Live SD"
+        };
+        camera_details(
             ui,
-            x + 48.,
-            y + 31.,
-            format!(
-                "{}{shared}  ·  {}",
-                c.model,
-                if self.demo {
-                    l.t("Demo offline", "Offline demo")
-                } else if self.playing.is_some() {
-                    l.t("Rekaman microSD", "microSD recording")
-                } else if self.hd {
-                    "Live HD"
-                } else {
-                    "Live SD"
-                }
-            ),
+            rect(x + 48., y + 22., w - 282., 18.),
+            l,
+            c,
+            &format!("{stream_label}{shared}"),
             12.,
             pal.on_surf_var,
         );

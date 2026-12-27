@@ -695,7 +695,7 @@ impl App {
                             j.source.offline_probe
                         }),
                     demo: if self.demo {
-                        Some(c.id.trim_start_matches("demo-").parse().unwrap_or(0))
+                        Some(crate::catalog::demo_scene(&c.id))
                     } else {
                         None
                     },

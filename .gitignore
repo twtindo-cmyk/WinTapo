@@ -15,6 +15,12 @@ live-screenshots/
 !/test-results/cargo-test.txt
 !/test-results/dll-imports.txt
 !/test-results/five-sd-en-GB.png
+!/test-results/mobile-portrait.png
+!/test-results/mobile-landscape.png
+!/test-results/mobile-light-id.png
+!/test-results/mobile-player.png
+!/test-results/tv-catalogue.png
+!/test-results/stress-en-GB.csv
 !/test-results/player-en-GB.png
 !/test-results/settings-gb.png
 !/test-results/settings-id.png

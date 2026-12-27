@@ -29,7 +29,8 @@ try {
         New-Item -ItemType Directory -Force -Path (Join-Path $out $dir) | Out-Null
     }
     Invoke-TvTool $java @('-Djava.awt.headless=true','tools\Artwork.java',"$out\res\drawable-xhdpi",$flavour)
-    foreach ($p in '..\LICENSE','..\assets\sd.h264pack','..\licenses\Tapo-Desktop-MIT.txt','..\licenses\Topo-MIT.txt','THIRD-PARTY.txt') {
+    foreach ($p in '..\LICENSE','..\assets\sd.h264pack','..\licenses\Tapo-Desktop-MIT.txt','..\licenses\Topo-MIT.txt','THIRD-PARTY.txt',
+                    '..\assets\fonts\GoogleSansFlex-Regular.ttf','..\assets\fonts\GoogleSansFlex-SemiBold.ttf','..\licenses\GoogleSansFlex-OFL.txt') {
         Copy-Item -LiteralPath $p -Destination "$out\assets"
     }
     $files=@('lib/arm64-v8a/libwintapo_tv.so','classes.dex')
@@ -73,7 +74,7 @@ try {
     $env:WT_PASS=[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($cred),$null,$scope))
     $dist=Join-Path $project 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $name=if ($Mobile) { 'WinTapo-Mobile-v0.3.0-arm64.apk' } else { 'WinTapo-TV-v0.3.0-arm.apk' }
+    $name=if ($Mobile) { 'WinTapo-Mobile-v0.4.0-arm64.apk' } else { 'WinTapo-TV-v0.4.0-arm.apk' }
     $apk=Join-Path $dist $name
     Invoke-TvTool $java @('-jar',"$bt\lib\apksigner.jar",'sign','--ks',$store,'--ks-key-alias',$keyAlias,'--ks-pass','env:WT_PASS','--v4-signing-enabled','false','--out',$apk,"$out\aligned.apk")
     Invoke-TvTool $java @('-jar',"$bt\lib\apksigner.jar",'verify','--verbose','--print-certs',$apk)

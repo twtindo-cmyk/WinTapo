@@ -48,6 +48,59 @@ fn as_count(value: &Value) -> Option<usize> {
         .or_else(|| value.as_str()?.parse().ok())
 }
 
+// Some catalogues send "C500 1.0" in deviceModel. Preserve that string for
+// relay negotiation. Never interpret a firmware build or a serial as hardware.
+fn revision(value: &str) -> Option<&str> {
+    let value = value.trim();
+    let value = value.strip_prefix(['V', 'v']).unwrap_or(value);
+    let digits = |s: &str| (1..=2).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
+    let valid = match value.split_once('.') {
+        Some((major, minor)) => digits(major) && digits(minor),
+        None => digits(value),
+    };
+    valid.then_some(value)
+}
+
+fn model_parts(raw: &str) -> (&str, Option<&str>) {
+    let raw = raw.trim();
+    let model = raw.strip_prefix("Tapo ").unwrap_or(raw).trim();
+    if let Some((family, tail)) = model.rsplit_once(char::is_whitespace) {
+        let family = family.trim_end();
+        let upper = family.to_ascii_uppercase();
+        let camera = ["C", "TC", "D", "TD"].iter().any(|prefix| {
+            upper
+                .strip_prefix(prefix)
+                .is_some_and(|s| s.as_bytes().first().is_some_and(u8::is_ascii_digit))
+        });
+        if camera
+            && !family.contains(char::is_whitespace)
+            && (tail.contains('.') || tail.starts_with(['v', 'V']))
+        {
+            if let Some(version) = revision(tail) {
+                return (family, Some(version));
+            }
+        }
+    }
+    (model, None)
+}
+
+fn hardware_version(d: &Value, raw: &str) -> Option<String> {
+    [
+        "hwVer",
+        "hwVersion",
+        "hardwareVersion",
+        "hw_ver",
+        "hardware_version",
+    ]
+    .iter()
+    .find_map(|&key| match &d[key] {
+        Value::String(s) => revision(s).map(str::to_owned),
+        Value::Number(n) => revision(&n.to_string()).map(str::to_owned),
+        _ => None,
+    })
+    .or_else(|| model_parts(raw).1.map(str::to_owned))
+}
+
 /// The server may lower pageSize. Consume whole pages, ignoring duplicates when
 /// a camera is registered while the list is being read.
 fn collect_cameras(mut fetch: impl FnMut(usize) -> Result<Value>) -> Result<Vec<Camera>> {
@@ -92,6 +145,7 @@ fn collect_cameras(mut fetch: impl FnMut(usize) -> Result<Value>) -> Result<Vec<
             let model = d["deviceModel"]
                 .as_str()
                 .or_else(|| d["model"].as_str())
+                .filter(|s| !s.trim().is_empty())
                 .unwrap_or("Tapo")
                 .to_owned();
             let name = STANDARD
@@ -106,7 +160,7 @@ fn collect_cameras(mut fetch: impl FnMut(usize) -> Result<Value>) -> Result<Vec<
                 name
             };
             let name = if name.trim().is_empty() {
-                format!("{} · {}", model, out.len() + 1)
+                format!("{} · {}", model_parts(&model).0, out.len() + 1)
             } else {
                 name
             };
@@ -116,6 +170,7 @@ fn collect_cameras(mut fetch: impl FnMut(usize) -> Result<Value>) -> Result<Vec<
                 online: online_status(d),
                 shared: as_count(&d["role"]) == Some(1) || d["isShared"] == true,
                 ptz: is_ptz_model(&model),
+                hardware_version: hardware_version(d, &model),
                 model,
             });
         }
@@ -186,12 +241,19 @@ pub struct Camera {
     pub id: String,
     pub name: String,
     pub model: String,
+    pub hardware_version: Option<String>,
     /// None means no recognised status was reported by the gateway.
     pub online: Option<bool>,
     #[serde(default)]
     pub shared: bool,
     /// Pan/tilt capable (C200/C210 yes, C310 no). Filled from the feature list on demand.
     pub ptz: bool,
+}
+
+impl Camera {
+    pub fn model_name(&self) -> &str {
+        model_parts(&self.model).0
+    }
 }
 
 impl Cloud {
@@ -466,6 +528,54 @@ fn parse_device_state(res: &Value) -> (Option<bool>, Option<bool>) {
 #[cfg(test)]
 mod paging_tests {
     use super::*;
+    #[test]
+    fn separate_hardware_revision_preserves_raw_relay_model() {
+        let list = collect_cameras(|_| {
+            Ok(json!({"data":[
+                {"thingName":"a","deviceModel":"Tapo C500 1.0"},
+                {"thingName":"b","deviceModel":"C100 5.0","hwVer":"5.20"},
+                {"thingName":"c","deviceModel":"C520WS V1.0","hwVersion":null},
+                {"thingName":"d","model":"C200","hardwareVersion":"V3.0"},
+                {"thingName":"e","model":"C100","fwVer":"4.0"},
+                {"thingName":"f","model":"TC70(EU) 2.0","hw_ver":"bad"},
+                {"thingName":"g","model":"D230","hwVersion":2}
+            ]}))
+        })
+        .unwrap();
+        assert_eq!(list[0].model, "Tapo C500 1.0");
+        assert_eq!(list[0].name, "C500 · 1");
+        assert_eq!(
+            list.iter()
+                .map(|c| (c.model_name(), c.hardware_version.as_deref()))
+                .collect::<Vec<_>>(),
+            vec![
+                ("C500", Some("1.0")),
+                ("C100", Some("5.20")),
+                ("C520WS", Some("1.0")),
+                ("C200", Some("3.0")),
+                ("C100", None),
+                ("TC70(EU)", Some("2.0")),
+                ("D230", Some("2"))
+            ]
+        );
+    }
+    #[test]
+    fn ambiguous_suffix_is_not_a_hardware_version() {
+        for raw in [
+            "C500 2",
+            "Test 3.0",
+            "C120 2024.5",
+            "C100 1.3.1",
+            "C210",
+            "Tapo",
+            "C500 4.x",
+            "C500 vv4.0",
+            "C500 firmware 1.0",
+            "C100 Pro",
+        ] {
+            assert_eq!(model_parts(raw), (raw, None));
+        }
+    }
     #[test]
     fn offline_is_not_the_same_as_unknown() {
         for status in [json!(0), json!("0"), json!("OFFLINE"), json!(false)] {

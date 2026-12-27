@@ -1,22 +1,20 @@
 package io.wintapo.tv;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.ContentValues;
+import android.app.Dialog;
+import android.content.res.AssetManager;
+import android.content.res.Configuration;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.provider.MediaStore;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.*;
@@ -36,18 +34,22 @@ public class MainActivity extends Activity {
     static { System.loadLibrary("wintapo_tv"); }
     private static native String request(int op,String arg,String secret);
     private static native long selectStream(int active);
-    private static native int watch(long stream,String id,String model,VideoSink sink,boolean hd);
+    static native int watch(long stream,String id,String model,VideoSink sink,boolean hd);
+    static native long selectPreview(int slot);
+    static native void stopPreview(long stream);
     private static native void listen(long stream);
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static final ExecutorService ioWorker=Executors.newSingleThreadExecutor();
-    // Dark Material 3 Expressive 10-foot palette.
-    protected static final int BG=0xff0e1413,SURF_LOW=0xff141c1a,SURF_MED=0xff1b2322,SURF_HIGH=0xff26312f;
-    protected static final int OUTLINE=0xff3d4a47,FG=0xffe6efec,MUTED=0xff9fb2ac;
-    protected static final int MINT=0xff63dfb7,MINT_CONT=0xff06523f,ON_MINT_CONT=0xff96f7d2;
-    private static final int ERR_CONT=0xff8c1d18,ON_ERR_CONT=0xffffdad6,WARN=0xffffc57b;
+    // App surfaces follow the Windows palette. Video overlays always use dark
+    // tokens for contrast, including when the phone uses the light theme.
+    protected int BG,SURF_LOW,SURF_MED,SURF_HIGH,OUTLINE,FG,MUTED,MINT,MINT_CONT,ON_MINT_CONT,WARN;
+    protected static final int ERR_CONT=0xff8c1d18,ON_ERR_CONT=0xffffdad6;
+    protected Typeface regular,strong;
+    protected boolean light;
     private Screen screen=WAIT;
-    private int channel;
-    private boolean id,remember,emailMode=true,foreground;
+    protected int channel;
+    private boolean id,remember,emailMode=true;
+    protected boolean foreground;
     protected boolean offlineDemo,paused,osdVisible,playingReady,hd;
     private long ticket;
     private int frameHeight;
@@ -56,9 +58,9 @@ public class MainActivity extends Activity {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private HandlerThread copyThread;
     private Handler copyHandler;
-    private SharedPreferences prefs;
+    protected SharedPreferences prefs;
     private Vault vault;
-    private JSONArray cameras=new JSONArray();
+    protected JSONArray cameras=new JSONArray();
     private VideoSink sink;
     protected SurfaceView video;
     protected LinearLayout badgeStack,osdBar;
@@ -72,12 +74,45 @@ public class MainActivity extends Activity {
     protected void onSound(byte[] data,boolean mulaw) {}
     protected void stopSound() {}
     protected void listenToCamera(boolean on) { listen(on && playingReady?ticket:0); }
+    protected void leaveCatalogue() {}
+    protected void resetCatalogue() {}
+    protected void openDemo() { showVideo(true); }
+    protected void cameraChanged(JSONObject camera) {}
+    protected void transportChanged(boolean recording) {}
+
+    private boolean useLight() {
+        if(!phone()) return false;
+        int mode=prefs.getInt("theme",0);
+        return mode==2 || (mode==0 && (getResources().getConfiguration().uiMode &
+            Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_NO);
+    }
+    private void palette(boolean day) {
+        light=day;
+        BG=day?0xfff4faf7:0xff0e1413;
+        SURF_LOW=day?0xffeaf2ee:0xff151c1b;
+        SURF_MED=day?0xffe1ece7:0xff1b2322;
+        SURF_HIGH=day?0xffd5e3dc:0xff263733;
+        OUTLINE=day?0xffc2d1cb:0xff33433e;
+        FG=day?0xff161d1b:0xffe3ebe8;
+        MUTED=day?0xff475550:0xffa4b5af;
+        MINT=day?0xff006b53:0xff63dfb7;
+        MINT_CONT=day?0xff8ff4d1:0xff06523f;
+        ON_MINT_CONT=day?0xff002117:0xffa6f5d8;
+        WARN=day?0xff783200:0xffffc57b;
+    }
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        if(screen==LIST && light!=useLight()) catalogue("");
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        prefs=getSharedPreferences("options",MODE_PRIVATE);
+        regular=Typeface.createFromAsset(getAssets(),"GoogleSansFlex-Regular.ttf");
+        strong=Typeface.createFromAsset(getAssets(),"GoogleSansFlex-SemiBold.ttf");
+        palette(useLight());
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        prefs=getSharedPreferences("options",MODE_PRIVATE);
         id=prefs.getBoolean("id",false);
         vault=new Vault(this);
         ioWorker.execute(this::cleanupTempRecords);
@@ -105,16 +140,19 @@ public class MainActivity extends Activity {
         return l;
     }
     private LinearLayout page(Screen mode) {
+        if(screen==LIST) leaveCatalogue();
+        palette(useLight());
         screen=mode;
         LinearLayout l=box(false);
         l.setBackgroundColor(BG);
         int side=dp(phone()?12:44),vert=dp(phone()?10:24);
         l.setPadding(side,vert,side,vert);
-        display(l,screen.parent(offlineDemo)!=null);
+        display(l,screen.parent(offlineDemo,phone())!=null);
         return l;
     }
     protected TextView text(String label,int size,int colour) {
         TextView v=new TextView(this);
+        v.setTypeface(regular);
         v.setText(label);
         v.setTextSize(size);
         v.setTextColor(colour);
@@ -137,7 +175,13 @@ public class MainActivity extends Activity {
         b.setGravity(Gravity.CENTER);
         b.setFocusable(true);
         b.setClickable(true);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTypeface(strong);
+        b.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+            @Override public void onInitializeAccessibilityNodeInfo(View v,android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(v,info);
+                info.setClassName(Button.class.getName());
+            }
+        });
         int baseBg=accent?MINT_CONT:SURF_MED;
         int baseFg=accent?ON_MINT_CONT:FG;
         b.setBackground(pillBg(baseBg,22,accent?MINT_CONT:OUTLINE,1));
@@ -167,14 +211,14 @@ public class MainActivity extends Activity {
         b.setBackground(pillBg(bg,22,focused?ring:(recording?ERR_CONT:OUTLINE),focused?3:1));
         b.setTextColor(fg);
     }
-    private void add(LinearLayout l,View v,int w,int h,float weight) {
+    protected void add(LinearLayout l,View v,int w,int h,float weight) {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h,weight);
         p.setMargins(dp(5),dp(4),dp(5),dp(4));
         l.addView(v,p);
     }
-    private TextView logo() {
+    protected TextView logo() {
         TextView v=text(phone()?"WinTapo":"WinTapo TV",25,MINT);
-        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTypeface(strong);
         return v;
     }
     private void language() {
@@ -199,6 +243,7 @@ public class MainActivity extends Activity {
         EditText e=new EditText(this);
         e.setSingleLine(true);
         e.setInputType(type);
+        e.setTypeface(regular);
         e.setHint(hint);
         e.setTextSize(17);
         e.setHintTextColor(MUTED);
@@ -212,6 +257,12 @@ public class MainActivity extends Activity {
     }
 
     private void form(boolean code,String message) {
+        if(offlineDemo) {
+            offlineDemo=false;
+            cameras=new JSONArray();
+            channel=0;
+            resetCatalogue();
+        }
         LinearLayout p=page(code?CODE:FORM);
         LinearLayout head=box(true);
         add(head,logo(),0,-2,1);
@@ -226,16 +277,18 @@ public class MainActivity extends Activity {
         scroll.addView(form);
         String title=code?(emailMode?t("Check your email","Periksa email"):t("Check the Tapo app","Periksa aplikasi Tapo")):t("Sign in with TP-Link ID","Masuk dengan TP-Link ID");
         TextView heading=text(title,22,FG);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setTypeface(strong);
         add(form,heading,-1,-2,0);
         if(!message.isEmpty()) add(form,text(message,15,WARN),-1,-2,0);
         EditText email=field("TP-Link ID",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         email.setText(lastEmail);
-        if(!code) add(form,email,-1,dp(50),0);
+        email.setMinHeight(dp(52));
+        if(!code) add(form,email,-1,-2,0);
         EditText secret=field(code?t("Verification code","Kode verifikasi"):t("Password","Kata sandi"),
             code?InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD:
                 InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        add(form,secret,-1,dp(50),0);
+        secret.setMinHeight(dp(52));
+        add(form,secret,-1,-2,0);
         if(!code) {
             LinearLayout choice=box(!phone());
             TextView mode=pillButton("",false,null);
@@ -244,6 +297,8 @@ public class MainActivity extends Activity {
             mode.setOnClickListener(v->{ emailMode=!emailMode; label.run(); });
             add(choice,mode,phone()?-1:0,-2,phone()?0:1);
             CheckBox save=new CheckBox(this);
+            save.setTypeface(regular);
+            save.setButtonTintList(android.content.res.ColorStateList.valueOf(MINT));
             save.setText(t("Stay signed in","Ingat sesi"));
             save.setTextColor(FG);
             save.setChecked(remember);
@@ -272,7 +327,7 @@ public class MainActivity extends Activity {
             });
         }
         add(form,pillButton(code?t("Back","Kembali"):t("Try offline demo","Coba demo offline"),false,v->{
-            if(code) form(false,""); else showVideo(true);
+            if(code) form(false,""); else openDemo();
         }),-1,-2,0);
         if(!phone()) { if(code) secret.requestFocus(); else email.requestFocus(); }
     }
@@ -317,29 +372,99 @@ public class MainActivity extends Activity {
         ui.post(()->{if(!isFinishing()&&!isDestroyed()) r.run();});
     }
 
-    private void settings() {
-        String[] options={t("Refresh camera list","Segarkan daftar kamera"),t("Bahasa Indonesia","English"),t("Sign out","Keluar")};
-        new AlertDialog.Builder(this).setTitle(t("Settings","Setelan")+"  ·  ganTech")
-            .setItems(options,(dialog,which)->{
-                if(which==0) operation(5,"","");
-                else if(which==1) language();
-                else new AlertDialog.Builder(this)
-                    .setMessage(t("Remove the saved session on this device?","Hapus sesi tersimpan di perangkat ini?"))
-                    .setNegativeButton(t("Cancel","Batal"),null)
-                    .setPositiveButton(t("Sign out","Keluar"),(d,x)->{cameras=new JSONArray();remember=false;channel=0;operation(0,"","");}).show();
-            }).setNegativeButton(t("Done","Selesai"),null).show();
+    // A native dialog keeps D-pad, Back and screen-reader behaviour. Every
+    // control inside it uses the same bundled typography as the catalogue.
+    protected Dialog sheet(String heading) {
+        Dialog d=new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setCanceledOnTouchOutside(true);
+        ScrollView scroll=new ScrollView(this);
+        scroll.setBackground(pillBg(SURF_LOW,28,OUTLINE,1));
+        LinearLayout body=box(false);
+        body.setId(android.R.id.list);
+        body.setPadding(dp(15),dp(14),dp(15),dp(14));
+        TextView title=text(heading,22,FG);
+        title.setTypeface(strong);
+        if(Build.VERSION.SDK_INT>=28) title.setAccessibilityHeading(true);
+        add(body,title,-1,-2,0);
+        scroll.addView(body);
+        d.setContentView(scroll);
+        Window window=d.getWindow();
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        window.setLayout(dp(Math.min(420,getResources().getConfiguration().screenWidthDp-24)),-2);
+        window.setGravity(phone()?Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL:Gravity.CENTER);
+        window.setDimAmount(.52f);
+        return d;
     }
-
-    private void catalogue(String note) {
+    protected TextView action(Dialog d,String label,boolean selected,Runnable run) {
+        LinearLayout body=d.findViewById(android.R.id.list);
+        TextView b=pillButton(label,selected,v->{ d.dismiss(); run.run(); });
+        b.setSelected(selected);
+        add(body,b,-1,-2,0);
+        return b;
+    }
+    protected void settings() {
+        Dialog d=sheet(t("Settings","Setelan"));
+        LinearLayout body=d.findViewById(android.R.id.list);
+        if(!offlineDemo) action(d,t("Refresh camera list","Perbarui daftar kamera"),false,()->operation(5,"",""));
+        action(d,t("Language  ·  Bahasa Indonesia","Bahasa  ·  English"),false,this::language);
+        if(phone()) {
+            int mode=prefs.getInt("theme",0);
+            String[] labels={t("System","Sistem"),t("Dark","Gelap"),t("Light","Terang")};
+            action(d,t("Theme  ·  ","Tema  ·  ")+labels[mode],false,()->{
+                Dialog theme=sheet(t("Theme","Tema"));
+                for(int i=0;i<labels.length;i++) {
+                    int value=i;
+                    action(theme,(i==mode?"✓  ":"")+labels[i],i==mode,()->{
+                        prefs.edit().putInt("theme",value).apply();
+                        if(light!=useLight()) catalogue("");
+                    });
+                }
+                action(theme,t("Cancel","Batal"),false,this::settings);
+                theme.show();
+            });
+        }
+        if(offlineDemo) action(d,t("Exit demo","Keluar dari demo"),false,()->form(false,""));
+        else action(d,t("Sign out","Keluar"),false,()->{
+            Dialog ask=sheet(t("Sign out of WinTapo?","Keluar dari WinTapo?"));
+            add(ask.findViewById(android.R.id.list), text(t("This removes the saved session on this device.","Sesi tersimpan di perangkat ini akan dihapus."),15,MUTED),-1,-2,0);
+            action(ask,t("Cancel","Batal"),true,()->{});
+            action(ask,t("Sign out","Keluar"),false,()->{
+                cameras=new JSONArray();
+                remember=false;
+                channel=0;
+                resetCatalogue();
+                operation(0,"","");
+            });
+            ask.show();
+        });
+        if(Build.VERSION.SDK_INT<29) {
+            add(body,text(t("Captures are in the app’s Download/WinTapo folder. Copy them elsewhere before uninstalling.",
+                "Hasil tangkapan ada di folder Download/WinTapo milik aplikasi. Salin dulu sebelum menghapus aplikasi."),14,MUTED),-1,-2,0);
+        }
+        add(body,text("WinTapo 0.4.0  ·  ganTech",13,MUTED),-1,-2,0);
+        action(d,t("Done","Selesai"),true,()->{});
+        d.show();
+    }
+    protected String modelLabel(JSONObject camera) {
+        String model="Model "+camera.optString("model_name",camera.optString("model","Tapo"));
+        if(camera.isNull("hardware_version")) return model;
+        String version=camera.optString("hardware_version");
+        return version.isEmpty()?model:model+t(" - Hardware version "," - Versi perangkat keras ")+version;
+    }
+    protected void catalogue(String note) {
         stopVideo();
+        channel=Math.max(0,Math.min(channel,cameras.length()-1));
         LinearLayout p=page(LIST);
+        renderCatalogue(p,note);
+    }
+    protected void renderCatalogue(LinearLayout p,String note) {
         LinearLayout top=box(true);
         add(top,logo(),0,-2,1);
         TextView options=pillButton(t("Settings","Setelan"),false,v->settings());
         add(top,options,-2,-2,0);
         add(p,top,-1,-2,0);
-        String hint=note.isEmpty()?(phone()?t("Cameras","Kamera")+"  ·  "+cameras.length():
-            t("Select a camera with OK  ·  One SD feed at a time (1 GB RAM mode)","Pilih kamera dengan OK  ·  Satu video SD aktif (mode RAM 1 GB)")):note;
+        String hint=note.isEmpty()?t("Select a camera with OK  ·  One SD feed at a time (1 GB RAM mode)","Pilih kamera dengan OK  ·  Satu video SD aktif (mode RAM 1 GB)"):note;
         TextView sub=text(hint,14,note.isEmpty()?MUTED:WARN);
         add(p,sub,-1,-2,0);
         if(cameras.length()==0) {
@@ -347,10 +472,8 @@ public class MainActivity extends Activity {
             options.requestFocus();
             return;
         }
-        channel=Math.min(channel,cameras.length()-1);
         GridView grid=new GridView(this);
-        grid.setNumColumns(phone()?GridView.AUTO_FIT:3);
-        if(phone()) grid.setColumnWidth(dp(250));
+        grid.setNumColumns(3);
         grid.setHorizontalSpacing(dp(14));
         grid.setVerticalSpacing(dp(14));
         grid.setPadding(dp(4),dp(12),dp(4),dp(12));
@@ -371,12 +494,12 @@ public class MainActivity extends Activity {
                     card.setPadding(dp(18),dp(16),dp(18),dp(16));
                     card.setMinimumHeight(dp(116));
                     TextView name=text("",18,FG);
-                    name.setTypeface(Typeface.DEFAULT_BOLD);
-                    name.setLines(phone()?1:2);
+                    name.setTypeface(strong);
+                    name.setLines(2);
                     name.setEllipsize(TextUtils.TruncateAt.END);
                     name.setPadding(0,0,0,dp(4));
                     TextView meta=text("",13,MUTED);
-                    meta.setSingleLine(true);
+                    meta.setLines(2);
                     meta.setEllipsize(TextUtils.TruncateAt.END);
                     meta.setPadding(0,0,0,0);
                     TextView stateLine=text("",12,MINT);
@@ -390,7 +513,7 @@ public class MainActivity extends Activity {
                 TextView meta=(TextView)card.getChildAt(1);
                 TextView stateLine=(TextView)card.getChildAt(2);
                 name.setText(c.optString("name"));
-                meta.setText(c.optString("model")+(c.optBoolean("shared")?t("  ·  Shared","  ·  Dibagikan"):""));
+                meta.setText(modelLabel(c)+(c.optBoolean("shared")?t("  ·  Shared","  ·  Dibagikan"):""));
                 boolean online=!c.isNull("online") && c.optBoolean("online");
                 boolean offline=!c.isNull("online") && !c.optBoolean("online");
                 stateLine.setText(online?t("●  Ready","●  Siap"):offline?t("○  Offline","○  Offline"):t("●  Camera ","●  Kamera ")+(i+1));
@@ -420,17 +543,12 @@ public class MainActivity extends Activity {
         });
         add(p,grid,-1,0,1);
         int selected=channel;
-        if(!phone()) grid.requestFocus();
+        grid.requestFocus();
         grid.setSelection(selected);
     }
 
     private void styleCard(View card,boolean focused) {
         card.setBackground(pillBg(focused?MINT_CONT:SURF_MED,18,focused?MINT:OUTLINE,focused?3:1));
-        if(phone()) {
-            card.setForeground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x4063dfb7),null,pillBg(Color.WHITE,18,0,0)));
-            return;
-        }
         if(card instanceof LinearLayout) {
             LinearLayout l=(LinearLayout)card;
             if(l.getChildCount()>=2) {
@@ -441,14 +559,17 @@ public class MainActivity extends Activity {
         card.animate().scaleX(focused?1.03f:1f).scaleY(focused?1.03f:1f).setDuration(110).start();
     }
 
-    private void showVideo(boolean demo) {
+    protected FrameLayout playerFrame() { return new FrameLayout(this); }
+    protected void showVideo(boolean demo) {
+        if(screen==LIST) leaveCatalogue();
+        palette(false);
         offlineDemo=demo;
         hd=false;
         paused=false;
         playingReady=false;
         osdVisible=false;
         screen=VIDEO;
-        FrameLayout frame=new FrameLayout(this);
+        FrameLayout frame=playerFrame();
         frame.setBackgroundColor(Color.BLACK);
         video=new SurfaceView(this);
         frame.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
@@ -457,7 +578,7 @@ public class MainActivity extends Activity {
         badgeStack=box(false);
         badgeStack.setGravity(Gravity.END);
         statusBadge=text("",13,FG);
-        statusBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        statusBadge.setTypeface(strong);
         statusBadge.setPadding(dp(12),dp(5),dp(12),dp(5));
         titleBadge=text("",12,FG);
         titleBadge.setSingleLine(true);
@@ -465,7 +586,9 @@ public class MainActivity extends Activity {
         titleBadge.setMaxWidth(dp(phone()?210:360));
         titleBadge.setPadding(dp(11),dp(4),dp(11),dp(4));
         titleBadge.setBackground(pillBg(0xb80e1413,12,0x33ffffff,1));
-        badgeStack.addView(statusBadge);
+        // The camera name may be much shorter than LIVE, resolution or REC.
+        // Measure both pills independently instead of sizing status to the title.
+        badgeStack.addView(statusBadge,new LinearLayout.LayoutParams(-2,-2));
         LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);
         tp.topMargin=dp(5);
         badgeStack.addView(titleBadge,tp);
@@ -490,7 +613,7 @@ public class MainActivity extends Activity {
         nextBtn=pillButton(t("Next ▶","Lanjut ▶"),false,v->stepCamera(1));
         TextView backBtn=pillButton(t("Back","Kembali"),false,v->backToParent());
         addControls(frame,shotBtn,backBtn);
-        boolean multi=!offlineDemo && cameras.length()>1;
+        boolean multi=cameras.length()>1;
         prevBtn.setVisibility(multi?View.VISIBLE:View.GONE);
         nextBtn.setVisibility(multi?View.VISIBLE:View.GONE);
         osdBar.setVisibility(View.GONE);
@@ -499,7 +622,7 @@ public class MainActivity extends Activity {
             public void surfaceChanged(SurfaceHolder h,int f,int w,int height){}
             public void surfaceDestroyed(SurfaceHolder h){if(video!=null && video.getHolder()==h) { finalizeRecording(); cancel(); }}
         });
-        display(frame,screen.parent(offlineDemo)!=null);
+        display(frame,screen.parent(offlineDemo,phone())!=null);
     }
 
     protected void addControls(FrameLayout frame,TextView shotBtn,TextView backBtn) {
@@ -528,7 +651,7 @@ public class MainActivity extends Activity {
     }
 
     private void stepCamera(int step) {
-        if(offlineDemo || cameras.length()<=1) return;
+        if(cameras.length()<=1) return;
         finalizeRecording();
         paused=false;
         channel=(channel+step+cameras.length())%cameras.length();
@@ -600,6 +723,7 @@ public class MainActivity extends Activity {
             applyRecButtonStyle(recordBtn,rec);
         }
         if(titleBadge!=null) titleBadge.setText(currentTitle);
+        if(phone() && recordBtn!=null) transportChanged(rec);
     }
 
     private String safeName(String raw) {
@@ -609,60 +733,23 @@ public class MainActivity extends Activity {
     }
 
     private String timestamp() {
-        return new SimpleDateFormat("yyyyMMdd_HHmmss",Locale.US).format(new Date());
+        return new SimpleDateFormat("yyyyMMdd_HHmmss_SSS",Locale.US).format(new Date());
     }
 
     private void saveToDownloads(String fileName,String mime,File srcFile,byte[] bytes) {
         ioWorker.execute(()->{
-            String msg=null;
-            boolean ok=false;
+            String msg;
             try {
-                if(Build.VERSION.SDK_INT>=29) {
-                    ContentValues cv=new ContentValues();
-                    cv.put(MediaStore.Downloads.DISPLAY_NAME,fileName);
-                    cv.put(MediaStore.Downloads.MIME_TYPE,mime);
-                    cv.put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/WinTapo");
-                    cv.put(MediaStore.Downloads.IS_PENDING,1);
-                    Uri uri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,cv);
-                    if(uri==null) throw new IOException("MediaStore insert failed");
-                    try(OutputStream out=getContentResolver().openOutputStream(uri)) {
-                        if(out==null) throw new IOException("Output stream unavailable");
-                        if(bytes!=null) out.write(bytes);
-                        else copyFile(srcFile,out);
-                    }
-                    cv.clear();
-                    cv.put(MediaStore.Downloads.IS_PENDING,0);
-                    getContentResolver().update(uri,cv,null,null);
-                    msg=t("Saved to Download/WinTapo/","Tersimpan di Download/WinTapo/")+fileName;
-                    ok=true;
-                } else {
-                    File dir=new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"WinTapo");
-                    if(!dir.exists() && !dir.mkdirs()) throw new IOException("Folder unavailable");
-                    File outFile=new File(dir,fileName);
-                    try(FileOutputStream out=new FileOutputStream(outFile)) {
-                        if(bytes!=null) out.write(bytes);
-                        else copyFile(srcFile,out);
-                    }
-                    msg=t("Saved: ","Tersimpan: ")+outFile.getName();
-                    ok=true;
-                }
+                String path=CaptureStore.save(this,fileName,mime,srcFile,bytes);
+                msg=t("Saved to ","Tersimpan di ")+path;
             } catch(Exception ex) {
                 msg=t("Could not save capture.","Gagal menyimpan hasil tangkapan.");
             } finally {
                 if(srcFile!=null) srcFile.delete();
             }
             final String textMsg=msg;
-            final boolean saved=ok;
-            post(()->Toast.makeText(this,textMsg,saved?Toast.LENGTH_SHORT:Toast.LENGTH_LONG).show());
+            post(()->Toast.makeText(this,textMsg,Toast.LENGTH_LONG).show());
         });
-    }
-
-    private static void copyFile(File src,OutputStream out) throws IOException {
-        byte[] buf=new byte[16384];
-        try(InputStream in=new FileInputStream(src)) {
-            int n;
-            while((n=in.read(buf))>0) out.write(buf,0,n);
-        }
     }
 
     private void takeScreenshot() {
@@ -755,16 +842,18 @@ public class MainActivity extends Activity {
         cancel();
         playingReady=false;
         final boolean demo=offlineDemo;
+        final int scene=phone()?channel:-1;
         final boolean requestHd=hd;
         frameHeight=0;
-        final JSONObject camera=demo?null:cameras.optJSONObject(channel);
-        currentTitle=demo?t("Offline demo","Demo offline"):camera.optString("name");
+        final JSONObject camera=cameras.optJSONObject(channel);
+        currentTitle=camera==null?t("Offline demo","Demo offline"):camera.optString("name");
+        cameraChanged(camera);
         long current=selectStream(1);
         ticket=current;
         stateCard.setVisibility(View.VISIBLE);
         if(phone()) badgeStack.setVisibility(View.GONE);
         stateCard.setText(currentTitle+t("   ·   Connecting…","   ·   Menghubungkan…"));
-        boolean multi=!demo && cameras.length()>1;
+        boolean multi=cameras.length()>1;
         prevBtn.setVisibility(multi?View.VISIBLE:View.GONE);
         nextBtn.setVisibility(multi?View.VISIBLE:View.GONE);
         updateStatusBadge();
@@ -784,7 +873,7 @@ public class MainActivity extends Activity {
         worker.execute(()->{
             if(target.stopped)return;
             try(VideoSink resource=target) {
-                int error=demo?demo(resource):watch(current,camera.optString("id"),camera.optString("model"),resource,requestHd);
+                int error=demo?demo(getAssets(),resource,scene):watch(current,camera.optString("id"),camera.optString("model"),resource,requestHd);
                 if(error==0) return;
                 // Finalise before close() can discard an in-progress recording.
                 File rec=resource.stopRecording();
@@ -808,10 +897,24 @@ public class MainActivity extends Activity {
             }
         });
     }
-    private int demo(VideoSink target) {
+    static int demo(AssetManager assets,VideoSink target,int scene) {
         try {
+            if(scene>=0) {
+                byte[][] frames;
+                try(DataInputStream input=new DataInputStream(new BufferedInputStream(assets.open("sd.h264pack")))) {
+                    frames=DemoFrames.scene(input,scene);
+                }
+                while(!target.stopped) {
+                    for(byte[] frame:frames) {
+                        if(target.stopped) return 0;
+                        if(!target.onFrame(frame,-1)) return 2;
+                        SystemClock.sleep(66);
+                    }
+                }
+                return 0;
+            }
             while(!target.stopped) {
-                try(DataInputStream in=new DataInputStream(new BufferedInputStream(getAssets().open("sd.h264pack")))) {
+                try(DataInputStream in=new DataInputStream(new BufferedInputStream(assets.open("sd.h264pack")))) {
                     for(int i=0;i<180&&!target.stopped;i++) {
                         int n=Integer.reverseBytes(in.readInt());
                         if(n<1||n>1048576)return 2;
@@ -854,14 +957,14 @@ public class MainActivity extends Activity {
         return super.onKeyDown(k,e);
     }
     protected void backToParent() {
-        Screen parent=screen.parent(offlineDemo);
+        Screen parent=screen.parent(offlineDemo,phone());
         if(screen==VIDEO) stopVideo();
         if(parent==FORM) form(false,"");
         else if(parent==LIST) catalogue("");
     }
 
     @Override public void onBackPressed() {
-        if(screen.parent(offlineDemo)!=null) backToParent();
+        if(screen.parent(offlineDemo,phone())!=null) backToParent();
         else super.onBackPressed();
     }
     @Override protected void onResume() {
@@ -875,6 +978,7 @@ public class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy() {
+        leaveCatalogue();
         stopVideo();
         ui.removeCallbacksAndMessages(null);
         if(copyThread!=null) { copyThread.quitSafely(); copyThread=null; copyHandler=null; }

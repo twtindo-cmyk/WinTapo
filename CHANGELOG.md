@@ -6,9 +6,75 @@ Pilih edisi untuk melihat fitur baru, perubahan dan perbaikan. Tanggal mengikuti
 
 | Version | Windows | Android phones | Android TV |
 |---|---|---|---|
+| 0.4.0 | [Hardware labels and fonts](#windows-v040) | [Live grid and Android 9 support](#mobile-v040) | [Camera cards and capture fixes](#tv-v040) |
 | 0.3.0 | [Talk and audio fixes](#windows-v030) | [First phone app](#mobile-v030) | [Recording recovery](#tv-v030) |
 | 0.2.0 | [Grid, themes and capture](#windows-v020) | — | [Remote controls and capture](#tv-v020) |
 | 0.1 series | [First Windows app](#windows-v010) | — | [First TV preview](#tv-v010-alpha1) |
+
+## Windows v0.4.0
+
+[v0.4.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/v0.4.0) · 2026-12-28
+
+**Added**
+
+- Camera details now read **Model C500 - Hardware version 1.0** in English and **Model C500 - Versi perangkat keras 1.0** in Indonesian. The sidebar, tiles, Manage and player use the same information. Hover over a shortened label to read the full text.
+- Search accepts the displayed hardware revision, including when a dedicated version field supersedes a suffix in the camera model.
+
+**Changed**
+
+- Google Sans Flex Regular and SemiBold are bundled with the viewer and the offline guide. No font download is needed at startup. The ZIP includes the font licence.
+- Each tile places the name and camera details on separate lines. Small tiles can show **HW**. The first six demo tiles now use six different sample scenes.
+- A dedicated hardware field takes priority. Recognisable suffixes such as `C100 5.0` provide a fallback. Missing versions stay hidden. The original model string is preserved for streaming.
+
+**Graphics reliability**
+
+- WinTapo now finishes pending GPU work before retiring a group of video textures, sets shader samplers once and clears camera texture bindings after drawing.
+- One early stress run stopped in the Intel OpenGL module `ig9icd64.dll`. A similar event existed on v0.3.0. Repeat tests completed, but the cause remains unconfirmed. Please include your GPU, driver version, grid size and last action if you see a similar crash.
+
+**Bahasa Indonesia** · Angka seperti 1.0 dan 5.0 kini diberi keterangan versi perangkat keras. Arahkan kursor ke teks singkat untuk melihat detailnya. Google Sans Flex tersedia secara offline. Pelepasan tekstur video saat mengganti tampilan juga diperbarui.
+
+## Mobile v0.4.0
+
+[mobile-v0.4.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.4.0) · 2026-12-28 · Pre-release
+
+**Added**
+
+- After sign-in or session restore, the overview opens up to **six muted SD previews** at once. The default adapts to the H.264 decoder limit. Choose **1, 2, 4 or 6** cameras per page when supported. WinTapo remembers the selection.
+- Six tiles normally use two columns in portrait and three in landscape. Controls move to the side on wide screens. Narrow windows and enlarged text can use fewer columns and scrolling.
+- Pause, resume or retry one camera independently. **Pause all** keeps individual pauses intact. Turning a page, leaving the grid, scrolling a picture fully out of view or sending the app to the background stops the corresponding previews.
+- Tap a picture for single-camera playback. Tap the name or hold the picture for model, hardware version and available frame dimensions. Back returns to the page containing the selected camera.
+- Try the eight-camera offline demo with six distinct H.264 scenes. The selected scene stays the same in the player. Settings includes System, Dark and Light themes.
+
+**Changed and fixed**
+
+- The minimum drops from Android 11 to **Android 9 (API 28)**. The target remains Android 16 (API 36) with no maximum SDK declared. Android 9 and 10 use the platform layout for system bars and the keyboard.
+- Google Sans Flex, mint surfaces, state labels, vector controls and large touch targets bring the phone closer to the Windows layout. The player resizes its video on rotation and puts controls in one row on wide screens when space permits.
+- Selecting a camera used to interrupt the only stream. Previews now have independent workers. Old callbacks cannot stop a replacement stream. A dropped connection retries twice before offering a manual retry. Busy decoders can be relieved by choosing fewer cameras.
+- PNG and silent MP4 captures use `Download/WinTapo` on Android 10 and later. Android 9 uses the app’s own Downloads folder. **Copy Android 9 captures elsewhere before uninstalling.** Rapid captures get distinct names and failed writes are cleaned up.
+
+**Preview limits** · Six simultaneous feeds depend on decoder resources, camera availability and bandwidth. Use fewer tiles on metered connections. Listen, SD/HD switching, Photo and Record are in the single-camera player. Talk, PTZ and microSD playback remain Windows features. Tests used a laptop and synthetic footage. Physical phone testing is pending.
+
+**Bahasa Indonesia** · HP ARM64 mulai Android 9 bisa menampilkan hingga enam kamera SD sekaligus. Ketuk gambar untuk membuka pemutar atau nama kamera untuk melihat versi perangkat keras. Pilih jumlah kamera melalui tombol grid. Android 9 menyimpan hasil tangkapan di folder aplikasi, jadi salin dulu sebelum menghapus aplikasi.
+
+## TV v0.4.0
+
+[tv-v0.4.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.4.0) · 2026-12-28 · Pre-release
+
+**Changed**
+
+- Camera cards separate the name, model, hardware version and status. Shared cameras keep their own indicator. Missing revisions are omitted.
+- Google Sans Flex is bundled for the catalogue, sign-in, settings, playback controls and TV banner. The interface uses the same dark mint colours as Windows and the phone.
+- Settings and the sign-out confirmation now use matching controls with a visible focus ring for the remote. Manual refresh and language selection stay available.
+- The catalogue stays idle until you select a camera. TV retains **one SD stream** for low-memory devices. The phone’s multi-camera grid and preview workers are excluded from the TV interface.
+
+**Fixed**
+
+- The player measures the status badge independently so a short camera name cannot cut off the recording timer or live status.
+- Capture names include milliseconds. On older TVs a duplicate name gets a suffix. An unsuccessful write removes the incomplete file or pending download.
+
+**Preview limits** · Screenshots require Android 8+. On Android 7–9, copy files out of the app’s Downloads folder before uninstalling. Android 10 and later use `Download/WinTapo`. Video-only playback and silent MP4 recording remain unchanged. Physical TV testing is pending.
+
+**Bahasa Indonesia** · Kartu kamera kini membedakan nama, model, versi perangkat keras, dan status. Font Google Sans Flex tersedia secara offline. TV tetap menjalankan satu video SD agar ringan. Pilih kamera dengan tombol arah dan OK pada remote.
 
 ## Windows v0.3.0
 

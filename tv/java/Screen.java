@@ -4,9 +4,9 @@ package io.wintapo.tv;
 enum Screen {
     FORM, CODE, LIST, VIDEO, WAIT;
 
-    Screen parent(boolean demo) {
-        if(this==CODE) return FORM;
-        if(this==VIDEO) return demo?FORM:LIST;
+    Screen parent(boolean demo,boolean phone) {
+        if(this==CODE || (this==LIST && demo && phone)) return FORM;
+        if(this==VIDEO) return demo && !phone ? FORM : LIST;
         return null;
     }
 

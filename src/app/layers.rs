@@ -139,11 +139,12 @@ impl App {
                             } else {
                                 l.t("Ditampilkan", "Shown")
                             };
-                            text(
+                            camera_details(
                                 ui,
-                                row.left() + 48.,
-                                mid + 10.,
-                                format!("{}  ·  {status}", c.model),
+                                rect(row.left() + 48., mid + 2., row.width() - 114., 16.),
+                                l,
+                                c,
+                                status,
                                 11.,
                                 pal.on_surf_var,
                             );

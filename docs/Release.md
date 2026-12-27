@@ -1,30 +1,27 @@
-## WinTapo v0.3.0 for Windows x64
+## WinTapo v0.4.0 for Windows x64
 
-[Download WinTapo-v0.3.0-Windows-x64-Portable.zip](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.3.0/WinTapo-v0.3.0-Windows-x64-Portable.zip) · [SHA256SUMS.txt](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.3.0/SHA256SUMS.txt)
+[Download WinTapo-v0.4.0-Windows-x64-Portable.zip](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.4.0/WinTapo-v0.4.0-Windows-x64-Portable.zip) · [SHA256SUMS.txt](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.4.0/SHA256SUMS.txt)
 
-Extract the portable ZIP and open `WinTapo.exe`. The Windows build is unsigned. Run `Get-FileHash .\WinTapo-v0.3.0-Windows-x64-Portable.zip` in PowerShell and compare it with the linked checksum.
-
-**Fixed**
-
-- Releasing the mouse or moving the pointer away from **Talk** used to cancel the connection. Click once to connect, then click again to cancel or disconnect.
-- WinTapo now stops microphone capture before closing an accepted Talk session. Connection attempts time out after 20 seconds. Cancelling a pending request keeps the microphone off even if the camera accepts it later.
-- Windows audio now handles more device formats and mixes all microphone channels. **Check speakers** points to an output device problem. **No audio** means the camera has sent no playable audio for three seconds.
+Extract the entire ZIP and run `WinTapo.exe`. Keep the `assets` and `licenses` folders with the offline guide. The executable is unsigned. Compare `Get-FileHash .\WinTapo-v0.4.0-Windows-x64-Portable.zip` with the checksum above.
 
 **Added**
 
-- Hover over the resolution badge to compare the requested quality with the actual frame size. A camera can return 720p for the same SD request that gives another camera 360p.
-- The **Always on top** pin turns green and points down when active. Click again to release it.
+- Camera details now read **Model C500 - Hardware version 1.0** in English and **Model C500 - Versi perangkat keras 1.0** in Indonesian. The sidebar, tiles, Manage and player use the same information. Hover over a shortened label to read the full text.
+- Search accepts the displayed hardware revision, including when a dedicated version field supersedes a suffix in the camera model.
 
 **Changed**
 
-- The camera list loads when you sign in or restore a session. Use **Settings → Camera list → Refresh** after adding a camera. Periodic and window-focus refreshes have been removed.
-- Drag handles appear on hover. Open **Manage** to see the hidden count. The **Sync** shortcut is gone from the overview, and **Reset order** has been removed.
-- A door and arrow mark **Sign out**. Settings puts **English** on the left and **Bahasa Indonesia** on the right, with **ganTech** beside the version.
+- Google Sans Flex Regular and SemiBold are bundled with the viewer and the offline guide. No font download is needed at startup. The ZIP includes the font licence.
+- Each tile places the name and camera details on separate lines. Small tiles can show **HW**. The first six demo tiles now use six different sample scenes.
+- A dedicated hardware field takes priority. Recognisable suffixes such as `C100 5.0` provide a fallback. Missing versions stay hidden. The original model string is preserved for streaming.
 
-**Microphone reminder** · Wait for **Mic on · Stop** before speaking. Listen pauses while Talk is connected. Switching apps can leave the microphone on. Click **Stop**, minimise WinTapo or leave the live view to disconnect.
+**Graphics reliability**
 
-**Bahasa Indonesia** · Klik **Bicara** sekali untuk menyambung dan sekali lagi untuk berhenti. Pin hijau menghadap ke bawah saat aktif. Perbarui daftar kamera lewat **Pengaturan → Daftar kamera → Perbarui**.
+- WinTapo now finishes pending GPU work before retiring a group of video textures, sets shader samplers once and clears camera texture bindings after drawing.
+- One early stress run stopped in the Intel OpenGL module `ig9icd64.dll`. A similar event existed on v0.3.0. Repeat tests completed, but the cause remains unconfirmed. Please include your GPU, driver version, grid size and last action if you see a similar crash.
 
-WinTapo is an independent viewer that uses an unofficial Tapo cloud interface. Features depend on the camera model and account permissions.
+**Bahasa Indonesia** · Angka seperti 1.0 dan 5.0 kini diberi keterangan versi perangkat keras. Arahkan kursor ke teks singkat untuk melihat detailnya. Google Sans Flex tersedia secara offline. Pelepasan tekstur video saat mengganti tampilan juga diperbarui.
 
-[Windows guide](https://github.com/twtindo-cmyk/WinTapo/blob/v0.3.0/UserGuide.html) · [All versions](https://github.com/twtindo-cmyk/WinTapo/blob/main/CHANGELOG.md) · [Mobile release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.3.0) · [TV release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.3.0)
+WinTapo is an independent viewer using an unofficial Tapo cloud interface. Features depend on your camera and account permissions.
+
+[Guide](https://github.com/twtindo-cmyk/WinTapo/blob/v0.4.0/UserGuide.html) · [Verification](https://github.com/twtindo-cmyk/WinTapo/blob/v0.4.0/test-results/Hasil-uji.md) · [All versions](https://github.com/twtindo-cmyk/WinTapo/blob/main/CHANGELOG.md) · [Mobile release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.4.0) · [TV release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.4.0)

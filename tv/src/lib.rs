@@ -1,4 +1,5 @@
-//! Android calls these on one serial worker. Only cancellation runs on the UI thread.
+//! Account and focus operations are serial. Phone previews have independent
+//! workers and cancellable tickets. Never hold the ticket lock during playback.
 use jni::{
     objects::{JClass, JObject, JString, JValue},
     sys::{jint, jlong, jstring},
@@ -18,7 +19,14 @@ use tapo_core::{
 use zeroize::Zeroizing;
 
 static ACCOUNT: Mutex<Option<Cloud>> = Mutex::new(None);
-static STREAM: Mutex<(i64, Option<RelayCancel>)> = Mutex::new((0, None));
+const MAX_PREVIEWS: usize = 6;
+type Slot = Option<(i64, RelayCancel)>;
+struct Streams {
+    generation: i64,
+    focus: Slot,
+    previews: [Slot; MAX_PREVIEWS],
+}
+static STREAMS: Mutex<Streams> = Mutex::new(Streams::new());
 // Native audio delivery is opt-in, scoped to the selected phone stream.
 static LISTENING: AtomicI64 = AtomicI64::new(0);
 
@@ -77,6 +85,9 @@ fn request(op: i32, arg: &str, secret: &str) -> Result<Value, &'static str> {
     })?;
     cameras.sort_by_cached_key(|cam| (cam.online == Some(false), cam.name.to_lowercase()));
     let mut result = json!({"status":"ok","cameras":cameras});
+    for (index, camera) in cameras.iter().enumerate() {
+        result["cameras"][index]["model_name"] = json!(camera.model_name());
+    }
     if matches!(op, 1..=3) {
         result["session"] = json!(serde_json::to_string(&c.session).map_err(|_| "session")?);
     }
@@ -103,19 +114,86 @@ pub extern "system" fn Java_io_wintapo_tv_MainActivity_request(
         .unwrap_or(std::ptr::null_mut())
 }
 
-// Reserve a generation before scheduling work. A queued task cannot reopen
-// a stream after Back, Home, surface destruction or a channel change.
+impl Streams {
+    const fn new() -> Self {
+        Self {
+            generation: 0,
+            focus: None,
+            previews: [const { None }; MAX_PREVIEWS],
+        }
+    }
+    fn next(&mut self) -> i64 {
+        self.generation = self.generation.checked_add(1).unwrap_or(1);
+        self.generation
+    }
+    fn stop(slot: &mut Slot) {
+        if let Some((_, stop)) = slot.take() {
+            stop.cancel();
+        }
+    }
+    fn select_focus(&mut self, active: bool) -> i64 {
+        Self::stop(&mut self.focus);
+        for slot in &mut self.previews {
+            Self::stop(slot);
+        }
+        let ticket = self.next();
+        if active {
+            self.focus = Some((ticket, RelayCancel::default()));
+        }
+        ticket
+    }
+    fn preview(&mut self, index: usize) -> i64 {
+        if index >= MAX_PREVIEWS || self.focus.is_some() {
+            return 0;
+        }
+        Self::stop(&mut self.previews[index]);
+        let ticket = self.next();
+        self.previews[index] = Some((ticket, RelayCancel::default()));
+        ticket
+    }
+    fn end_preview(&mut self, ticket: i64) {
+        // Old surface callbacks must not cancel the replacement in this slot.
+        for slot in &mut self.previews {
+            if slot.as_ref().is_some_and(|(id, _)| *id == ticket) {
+                Self::stop(slot);
+                break;
+            }
+        }
+    }
+    fn lookup(&self, ticket: i64) -> Option<(RelayCancel, bool)> {
+        if let Some((_, stop)) = self.focus.as_ref().filter(|(id, _)| *id == ticket) {
+            return Some((stop.clone(), true));
+        }
+        self.previews
+            .iter()
+            .flatten()
+            .find(|(id, _)| *id == ticket)
+            .map(|(_, stop)| (stop.clone(), false))
+    }
+}
+
 fn switch(active: bool) -> i64 {
-    let mut slot = STREAM.lock().unwrap();
+    let mut streams = STREAMS.lock().unwrap();
     LISTENING.store(0, Ordering::Release);
-    if let Some(stop) = slot.1.take() {
-        stop.cancel();
-    }
-    slot.0 = slot.0.wrapping_add(1);
-    if active {
-        slot.1 = Some(RelayCancel::default());
-    }
-    slot.0
+    streams.select_focus(active)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_wintapo_tv_MainActivity_selectPreview(
+    _: JNIEnv,
+    _: JClass,
+    index: jint,
+) -> jlong {
+    STREAMS.lock().unwrap().preview(index as usize)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_wintapo_tv_MainActivity_stopPreview(
+    _: JNIEnv,
+    _: JClass,
+    ticket: jlong,
+) {
+    STREAMS.lock().unwrap().end_preview(ticket);
 }
 
 #[no_mangle]
@@ -124,8 +202,8 @@ pub extern "system" fn Java_io_wintapo_tv_MainActivity_listen(_: JNIEnv, _: JCla
 }
 
 fn listen(ticket: i64) {
-    let slot = STREAM.lock().unwrap();
-    if ticket == 0 || (slot.0 == ticket && slot.1.is_some()) {
+    let streams = STREAMS.lock().unwrap();
+    if ticket == 0 || streams.focus.as_ref().is_some_and(|(id, _)| *id == ticket) {
         LISTENING.store(ticket, Ordering::Release);
     }
 }
@@ -229,17 +307,20 @@ pub extern "system" fn Java_io_wintapo_tv_MainActivity_watch(
     sink: JObject,
     hd: jni::sys::jboolean,
 ) -> jint {
-    let stop = {
-        let slot = STREAM.lock().unwrap();
-        if slot.0 != ticket {
-            return 0;
-        }
-        let Some(s) = slot.1.clone() else { return 0 };
-        s
+    let Some((stop, focus)) = STREAMS.lock().unwrap().lookup(ticket) else {
+        return 0;
     };
     let id: String = env.get_string(&id).map(Into::into).unwrap_or_default();
     let model: String = env.get_string(&model).map(Into::into).unwrap_or_default();
-    match play(&mut env, sink, &id, &model, ticket, hd != 0, stop.clone()) {
+    match play(
+        &mut env,
+        sink,
+        &id,
+        &model,
+        ticket,
+        focus && hd != 0,
+        stop.clone(),
+    ) {
         _ if stop.cancelled() => 0,
         Err("codec") => 2,
         _ => 1,
@@ -251,8 +332,11 @@ mod tests {
     use super::*;
     #[test]
     fn channel_switch_and_home_interrupt_every_ticket() {
+        let preview = STREAMS.lock().unwrap().preview(0);
+        listen(preview);
+        assert_eq!(LISTENING.load(Ordering::Acquire), 0);
         let first = switch(true);
-        let old = STREAM.lock().unwrap().1.clone().unwrap();
+        let old = STREAMS.lock().unwrap().lookup(first).unwrap().0;
         listen(first);
         assert_eq!(LISTENING.load(Ordering::Acquire), first);
         let next = switch(true);
@@ -265,11 +349,65 @@ mod tests {
         assert_eq!(LISTENING.load(Ordering::Acquire), 0);
         listen(next);
         assert!(old.cancelled());
-        let second = STREAM.lock().unwrap().1.clone().unwrap();
+        let second = STREAMS.lock().unwrap().lookup(next).unwrap().0;
         switch(false);
         assert!(second.cancelled());
         assert_eq!(LISTENING.load(Ordering::Acquire), 0);
-        assert!(STREAM.lock().unwrap().1.is_none());
+        assert!(STREAMS.lock().unwrap().focus.is_none());
+    }
+    #[test]
+    fn independent_slots_cannot_interrupt_another_camera_or_newer_page() {
+        let mut streams = Streams::new();
+        let tickets = (0..6)
+            .map(|index| streams.preview(index))
+            .collect::<Vec<_>>();
+        let workers = tickets
+            .iter()
+            .map(|&id| streams.lookup(id).unwrap().0)
+            .collect::<Vec<_>>();
+        assert_eq!(streams.preview(6), 0);
+        assert_eq!(streams.preview(usize::MAX), 0);
+        assert!(workers.iter().all(|s| !s.cancelled()));
+        let newer = streams.preview(2);
+        streams.end_preview(tickets[2]);
+        assert!(streams.lookup(tickets[2]).is_none());
+        let replacement = streams.lookup(newer).unwrap().0;
+        assert!(!replacement.cancelled());
+        streams.end_preview(tickets[4]);
+        for (n, worker) in workers.iter().enumerate() {
+            assert_eq!(worker.cancelled(), n == 2 || n == 4);
+        }
+        let focus = streams.select_focus(true);
+        assert_eq!(streams.preview(0), 0);
+        streams.end_preview(focus);
+        assert!(streams.lookup(focus).unwrap().1);
+        assert!(workers.iter().all(RelayCancel::cancelled) && replacement.cancelled());
+        streams.select_focus(false);
+        assert!(streams.lookup(focus).is_none());
+        assert_ne!(streams.preview(0), 0);
+    }
+    #[test]
+    fn simultaneous_previews_are_released_on_home() {
+        let mut streams = Streams::new();
+        let ready = std::sync::Arc::new(std::sync::Barrier::new(7));
+        let mut handles = Vec::new();
+        for slot in 0..6 {
+            let ticket = streams.preview(slot);
+            let (stop, focus) = streams.lookup(ticket).unwrap();
+            let ready = ready.clone();
+            handles.push(std::thread::spawn(move || {
+                let live = !focus && !stop.cancelled();
+                ready.wait();
+                ready.wait();
+                (live, stop.cancelled())
+            }));
+        }
+        ready.wait();
+        streams.select_focus(false);
+        ready.wait();
+        for handle in handles {
+            assert_eq!(handle.join().unwrap(), (true, true));
+        }
     }
     #[test]
     fn invalid_saved_account_is_rejected_without_network() {

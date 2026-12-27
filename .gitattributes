@@ -1,4 +1,7 @@
 * text=auto eol=lf
 *.png binary
+*.ttf binary
+# Preserve the byte-for-byte Google Fonts licence checked by prepare.py.
+licenses/GoogleSansFlex-OFL.txt -text whitespace=-blank-at-eol,cr-at-eol
 *.h264pack binary
 *.pem text eol=lf

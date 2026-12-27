@@ -29,6 +29,7 @@ final class VideoSink implements AutoCloseable {
     private long lastPicture=SystemClock.elapsedRealtime(), nextUs, previous=-1;
     private boolean showing;
     volatile boolean stopped;
+    boolean resourcesBusy;
 
     VideoSink(Surface surface, Picture firstPicture, Audio audio) {
         this.surface=surface;
@@ -188,6 +189,9 @@ final class VideoSink implements AutoCloseable {
                 drain();
                 return true;
             }
+        } catch(MediaCodec.CodecException problem) {
+            resourcesBusy=problem.getErrorCode()==MediaCodec.CodecException.ERROR_INSUFFICIENT_RESOURCE
+                || problem.getErrorCode()==MediaCodec.CodecException.ERROR_RECLAIMED;
         } catch(IOException | RuntimeException ignored) {}
         return false;
     }

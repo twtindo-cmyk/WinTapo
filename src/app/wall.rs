@@ -250,12 +250,19 @@ impl App {
                     let tx = if checked { ix + 14. } else { ix - 5. };
                     let label = rect(tx, cy - 17., area.right() - tx - 22., 19.);
                     clipped(ui, label, &self.catalog.name(c, l), 13., highlight);
-                    let sub = if cam_paused {
-                        format!("{}  ·  {}", c.model, l.t("Dijeda", "Paused"))
-                    } else {
-                        c.model.clone()
-                    };
-                    text(ui, tx, cy + 9., sub, 11., pal.on_surf_var);
+                    camera_details(
+                        ui,
+                        rect(tx, cy + 1., label.width(), 16.),
+                        l,
+                        c,
+                        if cam_paused {
+                            l.t("Dijeda", "Paused")
+                        } else {
+                            ""
+                        },
+                        11.,
+                        pal.on_surf_var,
+                    );
                     if cam_paused {
                         ui.painter().circle_stroke(
                             pos2(area.right() - 12., cy),
@@ -290,11 +297,15 @@ impl App {
                     } else {
                         l.t("Ctrl+klik pilih beberapa", "Ctrl+click to multi-select")
                     };
-                    if self.drag_src.is_none()
-                        && a.on_hover_text(format!("{}\n{hint}", self.catalog.name(c, l)))
-                            .clicked()
-                    {
+                    if self.drag_src.is_none() && a.clicked() {
                         pick = Some((c.id.clone(), ui.input(|i| i.modifiers.ctrl)));
+                    }
+                    if self.drag_src.is_none() && ui.rect_contains_pointer(label) {
+                        a.on_hover_text(format!(
+                            "{}\n{}\n{hint}",
+                            self.catalog.name(c, l),
+                            l.camera_label(c, false)
+                        ));
                     }
                 }
             });
@@ -615,7 +626,7 @@ impl App {
             };
             let gap = if count > 6 { 10. } else { 14. };
             let foot = if count > 6 || region.height() < 400. {
-                34.
+                38.
             } else {
                 44.
             };
@@ -766,12 +777,7 @@ impl App {
                 }
                 clipped(
                     ui,
-                    rect(
-                        tile.left() + 34.,
-                        mid - 11.,
-                        tw - if tw > 230. { 116. } else { 52. },
-                        22.,
-                    ),
+                    rect(tile.left() + 34., mid - 17., tw - 45., 19.),
                     &self.catalog.name(&c, l),
                     13.5,
                     if cam_paused {
@@ -780,9 +786,15 @@ impl App {
                         pal.on_surface
                     },
                 );
-                if tw > 230. {
-                    right(ui, tile.right() - 12., mid, &c.model, 11.5, pal.on_surf_var);
-                }
+                camera_details(
+                    ui,
+                    rect(tile.left() + 34., mid + 1., tw - 45., 16.),
+                    l,
+                    &c,
+                    "",
+                    11.,
+                    pal.on_surf_var,
+                );
 
                 // Hover-to-pause + Screenshot & Record bar along bottom of live video tile.
                 let mut action_clicked = false;

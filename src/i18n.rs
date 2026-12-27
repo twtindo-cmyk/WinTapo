@@ -50,6 +50,20 @@ impl Notice {
 }
 
 impl Lang {
+    pub fn camera_label(self, camera: &tapo_core::Camera, compact: bool) -> String {
+        let model = camera.model_name();
+        match &camera.hardware_version {
+            Some(hw) if compact => format!(
+                "{model} · {} {hw}",
+                self.t("Versi hardware", "Hardware version")
+            ),
+            Some(hw) => format!(
+                "Model {model} - {} {hw}",
+                self.t("Versi perangkat keras", "Hardware version")
+            ),
+            None => format!("Model {model}"),
+        }
+    }
     pub const fn t<'a>(self, id: &'a str, en: &'a str) -> &'a str {
         match self {
             Self::Id => id,
@@ -134,6 +148,21 @@ impl Lang {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hardware_is_labelled_or_omitted_in_both_languages() {
+        let mut c = crate::catalog::demo_cameras(1).remove(0);
+        assert_eq!(
+            Lang::EnGb.camera_label(&c, false),
+            "Model C500 - Hardware version 1.0"
+        );
+        assert_eq!(
+            Lang::Id.camera_label(&c, false),
+            "Model C500 - Versi perangkat keras 1.0"
+        );
+        assert_eq!(Lang::Id.camera_label(&c, true), "C500 · Versi hardware 1.0");
+        c.hardware_version = None;
+        assert_eq!(Lang::EnGb.camera_label(&c, false), "Model C500");
+    }
     #[test]
     fn both_languages_round_trip_without_account_data() {
         let path = std::env::temp_dir()

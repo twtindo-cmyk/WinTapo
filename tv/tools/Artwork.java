@@ -24,7 +24,8 @@ public final class Artwork {
             for(int a=0;a<360;a+=90) g.drawArc(x+s/5,y+s/5,3*s/5,3*s/5,a+22,46);
             if(wide) {
                 g.setColor(Color.WHITE);
-                g.setFont(new Font("SansSerif",Font.BOLD,28));
+                g.setFont(Font.createFont(Font.TRUETYPE_FONT,
+                    new File("../assets/fonts/GoogleSansFlex-SemiBold.ttf")).deriveFont(28f));
                 g.drawString("WinTapo TV",110,100);
             }
             g.dispose();

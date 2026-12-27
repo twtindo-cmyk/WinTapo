@@ -1,99 +1,105 @@
-Compiling wintapo v0.3.0 (<repo>)
-    Finished `release` profile [optimized] target(s) in 13.33s
-     Running unittests src\lib.rs (<target>\release\build\tapo-core/b2e721f6ef420f1e\out\tapo_core-b2e721f6ef420f1e.exe)
+Compiling tapo-core v0.4.0 (<repo>\vendor\tapo-core)
+   Compiling wintapo v0.4.0 (<repo>)
+    Finished `release` profile [optimized] target(s) in 35.82s
+     Running unittests src\lib.rs (<target>\release\build\tapo-core/7fb475c80e1657c9\out\tapo_core-7fb475c80e1657c9.exe)
 
-running 41 tests
+running 43 tests
 test client::auth_tests::public_login_transport ... ignored, opt-in HTTPS connectivity only, no account or credentials
 test client::auth_tests::both_error_code_forms ... ok
 test client::auth_tests::credentials_follow_only_safe_account_origins ... ok
-test client::auth_tests::saved_session_only_allows_valid_origins ... ok
 test client::auth_tests::prefer_app_when_supported_and_keep_email_fallback ... ok
 test client::auth_tests::manual_email_never_sends_an_unexpected_push ... ok
-test device::paging_tests::future_ptz_and_fixed_series_recognition ... ok
-test device::paging_tests::device_state_parses_owned_and_denied_responses ... ok
-test device::paging_tests::never_repeat_commands_on_timeouts_or_account_failures ... ok
+test client::auth_tests::saved_session_only_allows_valid_origins ... ok
+test client::auth_tests::accepted_code_is_consumed_even_if_discovery_is_offline ... ok
+test device::paging_tests::ambiguous_suffix_is_not_a_hardware_version ... ok
 test device::paging_tests::alternative_device_list_and_reduced_page_size ... ok
 test client::auth_tests::invalid_regional_origin_cannot_trigger_a_second_login ... ok
-test client::auth_tests::accepted_code_is_consumed_even_if_discovery_is_offline ... ok
+test device::paging_tests::device_state_parses_owned_and_denied_responses ... ok
+test device::paging_tests::future_ptz_and_fixed_series_recognition ... ok
+test device::paging_tests::never_repeat_commands_on_timeouts_or_account_failures ... ok
 test device::paging_tests::offline_is_not_the_same_as_unknown ... ok
-test device::paging_tests::overlapping_pages_do_not_hide_the_last_paired_camera ... ok
 test device::paging_tests::permission_failure_not_misread_as_empty_account ... ok
+test device::paging_tests::separate_hardware_revision_preserves_raw_relay_model ... ok
 test device::paging_tests::repeated_page_terminates_and_handles_plaintext_name ... ok
+test device::paging_tests::overlapping_pages_do_not_hide_the_last_paired_camera ... ok
 test playback::tests::malformed_clips_and_duplicates_are_skipped ... ok
+test client::auth_tests::regional_mfa_and_service_discovery_with_offline_replies ... ok
 test playback::tests::playback_uses_camera_id_not_a_default ... ok
 test relay::interoperability::explicit_quality_and_camera_preview ... ok
 test relay::interoperability::reject_large_encrypted_and_truncated_parts ... ok
-test relay::route_tests::drop_sends_one_stop_for_the_playback_user ... ok
-test relay::interoperability::control_json_ack_and_heartbeat ... ok
 test relay::route_tests::end_notification_does_not_read_next_video ... ok
+test relay::interoperability::control_json_ack_and_heartbeat ... ok
+test relay::route_tests::drop_sends_one_stop_for_the_playback_user ... ok
 test relay::route_tests::no_duplicates_and_no_retry_on_cancellation_or_refusal ... ok
 test relay::route_tests::route_failure_reports_safe_numeric_statuses ... ok
 test relay::route_tests::transport_fallback_preserves_signed_path_and_origin ... ok
-test client::auth_tests::regional_mfa_and_service_discovery_with_offline_replies ... ok
-test relay::tests::parses_two_mp2t_parts ... ok
 test relay::tests::url_helpers ... ok
-test sign::tests::matches_app_signature ... ok
-test talk::tests::no_microphone_without_complete_acceptance ... ok
-test talk::tests::accept_numeric_and_text_sessions_after_heartbeat ... ok
-test talk::tests::talk_request_places_method_inside_params ... ok
-test ts_mux::tests::roundtrips_through_demux ... ok
+test relay::tests::parses_two_mp2t_parts ... ok
 test playback::tests::pages_inclusive_and_repeated_pages_stop ... ok
+test sign::tests::matches_app_signature ... ok
+test device::paging_tests::many_server_pages_and_duplicates ... ok
+test talk::tests::talk_request_places_method_inside_params ... ok
+test talk::tests::accept_numeric_and_text_sessions_after_heartbeat ... ok
+test talk::tests::no_microphone_without_complete_acceptance ... ok
+test ts_mux::tests::roundtrips_through_demux ... ok
 test ts_mux::tests::standard_table_check_values ... ok
 test tsdemux::tests::splits_video_and_audio ... ok
-test device::paging_tests::many_server_pages_and_duplicates ... ok
 test tsdemux::tests::fragmented_packets_pts_and_last_frame ... ok
 test relay_socket::tests::cancelling_a_worker_interrupts_a_waiting_socket ... ok
 test relay_socket::tests::slow_receives_do_not_drop_partial_bytes ... ok
 
-test result: ok. 40 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 42 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.41s
 
-     Running unittests src\main.rs (<target>\release\build\wintapo/332986fb9f2a93c8\out\WinTapo-332986fb9f2a93c8.exe)
+     Running unittests src\main.rs (<target>\release\build\wintapo/62a32d2c4853d753\out\WinTapo-62a32d2c4853d753.exe)
 
-running 42 tests
+running 45 tests
 test audio_in::tests::alaw_anchors ... ok
 test audio_in::tests::mixes_all_channels_and_converts_pcm ... ok
-test audio_out::tests::g711_silence_decodes_near_zero ... ok
 test audio_out::tests::duplicates_mono_and_fills_underruns_with_device_silence ... ok
+test audio_out::tests::g711_silence_decodes_near_zero ... ok
+test catalog::tests::default_demo_grid_uses_six_different_scenes ... ok
 test catalog::tests::offline_cameras_sort_after_online_and_unknown_preserving_focus ... ok
 test catalog::tests::hiding_excludes_focus_grid_and_search_by_id ... ok
-test catalog::tests::picks_are_independent_of_search_and_survive_sync ... ok
 test audio_in::tests::input_rate_and_bounded_backlog ... ok
-test catalog::tests::swap_order_persists_across_sync ... ok
-test catalog::tests::search_refresh_and_focus_follow_the_id ... ok
 test catalog::tests::picks_beyond_nine_are_paged_and_shrink_cleanly ... ok
+test catalog::tests::picks_are_independent_of_search_and_survive_sync ... ok
+test catalog::tests::revision_search_follows_the_visible_version_without_altering_the_model ... ok
+test catalog::tests::swap_order_persists_across_sync ... ok
 test catalog::tests::sync_detects_new_ids_even_when_the_account_size_is_unchanged ... ok
 test cloud::tests::private_fields_never_become_messages ... ok
+test catalog::tests::search_refresh_and_focus_follow_the_id ... ok
 test catalog::tests::translation_preserves_camera_identity_filter_and_page ... ok
+test i18n::tests::hardware_is_labelled_or_omitted_in_both_languages ... ok
 test i18n::tests::uk_calendar_and_plural_forms ... ok
-test decode::tests::decodes_to_packed_i420 ... ok
+test capture::tests::sanitize_and_png_round_trip ... ok
 test stream::media_path::missing_audio_and_device_loss_have_different_feedback ... ok
-test capture::tests::mp4_recorder_writes_valid_isobmff_boxes ... ok
+test decode::tests::decodes_to_packed_i420 ... ok
 test stream::tests::live_burst_keeps_timing_without_adding_decode_time ... ok
 test stream::tests::live_burst_late_reanchors_without_dropping_second_frame ... ok
 test stream::tests::live_clock_reanchors_on_stalls_missing_pts_and_discontinuities ... ok
+test capture::tests::mp4_recorder_writes_valid_isobmff_boxes ... ok
 test stream::tests::only_confirmed_offline_idle_tiles_skip_preview ... ok
-test catalog::tests::large_account_bounded_views ... ok
 test stream::tests::playback_pacing_survives_clock_wrap_and_gaps ... ok
 test stream::tests::rate_counts_only_decoded_frames_and_resets_on_reconnect ... ok
 test app::player::tests::click_to_talk_survives_mouse_release_and_cursor_exit ... ok
 test stream::tests::stagger_and_transient_retry_helpers ... ok
-test capture::tests::sanitize_and_png_round_trip ... ok
+test catalog::tests::large_account_bounded_views ... ok
+test style::tests::dark_and_light_themes_pin_both_variants ... ok
 test talk::tests::cancel_after_acceptance_leaves_socket_for_stop_without_opening_mic ... ok
 test talk::tests::expired_lease_cannot_be_revived_and_pending_connection_is_bounded ... ok
-test style::tests::dark_and_light_themes_pin_both_variants ... ok
 test talk::tests::pending_survives_frames_until_cancelled ... ok
 test talk::tests::preserves_the_reported_connection_error ... ok
 test vault::tests::missing_session_is_rejected ... ok
 test stream::tests::rapid_switch_never_spawns_more_than_the_budget ... ok
-test prefs::tests::theme_and_order_round_trip ... ok
 test i18n::tests::both_languages_round_trip_without_account_data ... ok
+test prefs::tests::theme_and_order_round_trip ... ok
 test decode::tests::continuous_h264_delivers_inter_frames_and_drains_at_end ... ok
 test visibility::tests::round_trip_and_protect_invalid_preferences ... ok
 test stream::media_path::multipart_through_ts_to_sd_and_hd_pictures ... ok
 test vault::tests::isolated_dummy_roundtrip ... ok
 test stream::tests::real_h264_gops ... ok
 
-test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
 
    Doc-tests tapo_core
 
@@ -101,4 +107,5 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Compiling wintapo v0.3.0 (<repo>)
+   Compiling wintapo v0.4.0 (<repo>)
+    Finished `release` profile [optimized] target(s) in 34.28s

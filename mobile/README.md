@@ -1,27 +1,54 @@
-# WinTapo Mobile v0.3.0
+# WinTapo Mobile v0.4.0
 
-[Download for Android phones](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.3.0) · [Windows](../README.md) · [Android TV](../tv/README.md) · [Changelog](../CHANGELOG.md#mobile-v030)
+[Download the ARM64 APK](https://github.com/twtindo-cmyk/WinTapo/releases/download/mobile-v0.4.0/WinTapo-Mobile-v0.4.0-arm64.apk) · [Release notes and checksum](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.4.0) · [Windows](../README.md) · [Android TV](../tv/README.md) · [Changelog](../CHANGELOG.md#mobile-v040)
 
-This preview is a touch viewer for **ARM64 phones running Android 11 or later**. It targets Android 16 (API 36). Its own package `com.gantech.wintapo.mobile` and separate signing key let it coexist with TP-Link Tapo. Sign in separately in WinTapo. The apps do not share credentials, settings or saved sessions.
+Watch up to **six cameras at once** on a touchscreen phone with **64-bit ARM Android 9 or later**. The APK targets Android 16 (API 36) and declares no maximum SDK. It contains only the `arm64-v8a` native library. A phone running a 32-bit Android system cannot install this edition, even if its processor is 64-bit.
+
+The package `com.gantech.wintapo.mobile` installs alongside TP-Link Tapo. WinTapo has its own sign-in and settings. The v0.4.0 signing certificate matches v0.3.0, so the APK can update the existing phone edition.
+
+## Camera grid
+
+<p align="center">
+  <img src="../test-results/mobile-portrait.png" alt="Dark overview in English with six camera previews" width="38%">
+  <img src="../test-results/mobile-light-id.png" alt="Light overview in Indonesian with six camera previews" width="38%">
+</p>
+
+These [Android 16 host renders](../test-results/Hasil-uji.md#android-builds) show frames decoded from the bundled demo. Actual camera names, availability and resolution depend on your account.
+
+1. Open the grid button beside **Overview** to choose 1, 2, 4 or 6 cameras per page. The app remembers the layout. The maximum depends on the phone’s H.264 decoder. Choose fewer tiles if the decoder is busy, the phone gets warm or you want to save data.
+2. Tap **Pause** beside a camera name to pause just that preview. **Pause all** keeps individual pauses when you resume. A dropped stream retries twice. Tap the retry icon to try again.
+3. Tap the name or hold the picture to see the model, hardware version and decoded dimensions when available. **HW** is the hardware revision. WinTapo leaves it out when unknown.
+4. Tap a picture to open the player. Back returns to the selected camera’s page. Rotate the phone to move the controls to the side. Very narrow windows and large text can require scrolling. Fully hidden pictures stop streaming.
+5. Open **Settings** to change language or theme, sign out or refresh the list after adding cameras in Tapo. The theme can follow the system or stay dark or light.
+
+![Three columns and two rows of demo cameras in landscape](../test-results/mobile-landscape.png)
 
 ## First use
 
-1. Download **WinTapo-Mobile-v0.3.0-arm64.apk** and **SHA256SUMS.txt** from the same release. Compare the APK digest with `Get-FileHash .\WinTapo-Mobile-v0.3.0-arm64.apk` in PowerShell.
-2. Copy the APK to the phone, then open it in the file manager. If Android asks to allow installation from this source, enable it for that file manager and turn it off again afterwards.
-3. Open **WinTapo** and select **Try offline demo** to check the controls with synthetic footage. The demo has no sound.
-4. Sign in with a TP-Link ID. Verification can use email or the Tapo app. **Stay signed in** saves an encrypted session locally using an Android Keystore key. WinTapo does not save the password or verification code.
-5. Tap a camera to watch. Tap the picture to show or hide the controls. Rotate the phone to change orientation. **Back** returns to the camera list. **Settings** contains manual camera refresh, language and sign-out.
+1. Download `WinTapo-Mobile-v0.4.0-arm64.apk` and `SHA256SUMS.txt` from the same release. Compare the digest with `Get-FileHash .\WinTapo-Mobile-v0.4.0-arm64.apk` in PowerShell.
+2. Copy the APK to your phone and open it in the file manager. If prompted, allow installations from that file manager and turn the setting off again afterwards.
+3. Select **Try offline demo** to explore the grid and the player without signing in. Eight example cameras share six synthetic scenes. The demo has no audio.
+4. Sign in with your TP-Link ID. Verification can use email or the Tapo app. **Stay signed in** saves a session encrypted with an Android Keystore key. The password and verification code are never saved.
 
 ## Playback and capture
 
-- One H.264 feed plays at a time. **SD / HD** changes the requested stream. The number in pixels shows the actual frame height. Some cameras return the same video at both settings. If HD uses an unsupported codec, switch back to SD.
-- **Listen / Mute** controls G.711 camera sound. Audio starts muted and stops on camera changes, quality changes, pause or backgrounding. The app never opens the phone microphone.
-- **Photo** saves a PNG. **Record / Stop** saves a video-only MP4. Both go to **Download/WinTapo**. Allow a few seconds for a keyframe before stopping. Changing the stream or leaving playback finalises the recording.
-- **Pause** closes the stream. **Resume** reconnects. A stream that was playing before the app went into the background resumes muted when the app returns to the foreground.
+![Demo player with controls in one row on a wide screen](../test-results/mobile-player.png)
+
+- Grid previews request SD and start muted. Tap the player to show or hide controls. **SD / HD** requests a different stream. The badge reports the actual frame height. Cameras may return the same quality at both settings. If HD is unsupported, switch back to SD.
+- **Listen / Mute** controls G.711 camera sound. Changing cameras or quality, pausing or leaving the app stops sound. WinTapo Mobile never opens the phone microphone.
+- **Photo** saves a PNG. **Record / Stop** saves a silent MP4. Allow time for the next keyframe. Changing the stream or leaving the player finalises the recording. **Pause** closes the stream and **Resume** reconnects.
+- **Android 10+** saves to `Download/WinTapo` in shared storage.
+- **Android 9** saves under `Android/data/com.gantech.wintapo.mobile/files/Download/WinTapo` in the app’s external files directory. Copy important captures elsewhere before uninstalling. Android [removes app-specific files](https://developer.android.com/training/data-storage/app-specific) during uninstall.
 
 ## Panduan ringkas
 
-Buka **WinTapo-Mobile-v0.3.0-arm64.apk** di HP ARM64 dengan Android 11 atau lebih baru. WinTapo bisa dipasang berdampingan dengan Tapo. Pilih **Indonesia** lalu **Coba demo offline** untuk mencoba pemutar. Masuk dengan akun TP-Link dan pilih kamera. Ketuk video untuk menampilkan kontrol. **Dengar** menyalakan suara kamera. **Foto** dan **Rekam** menyimpan PNG dan MP4 tanpa suara di **Download/WinTapo**. Buka **Setelan** untuk menyegarkan daftar kamera atau keluar dari akun.
+Buka **WinTapo-Mobile-v0.4.0-arm64.apk** di HP ARM64 mulai Android 9. WinTapo bisa dipasang berdampingan dengan Tapo. Pilih **Indonesia** lalu **Coba demo offline** atau masuk dengan akun TP-Link.
+
+- Tampilan awal memuat hingga enam kamera SD tanpa suara. Tombol grid memilih 1, 2, 4, atau 6 kamera sesuai kemampuan HP. Pilih lebih sedikit kamera untuk menghemat kuota.
+- Ketuk gambar untuk membuka pemutar, atau ketuk nama kamera untuk melihat versi perangkat keras. Tombol kembali membawa kamu ke halaman kamera yang dipilih.
+- Ketuk video untuk melihat kontrol. **Dengar** menyalakan suara kamera. **Foto** menyimpan PNG dan **Rekam** menyimpan MP4 tanpa suara.
+- Android 10 ke atas memakai **Download/WinTapo**. Android 9 memakai folder unduhan milik aplikasi. Salin file penting sebelum menghapus aplikasi.
+- Buka **Setelan** untuk mengganti tema atau bahasa, memperbarui daftar kamera secara manual, atau keluar.
 
 ## Build and verify on Windows
 
@@ -38,8 +65,10 @@ $env:ANDROID_BUILD_TOOLS = "$env:ANDROID_HOME\build-tools\35.0.0"
 
 Use `-Offline` on the build command when the Rust dependency cache is ready. The build creates or reuses a device-local signing key outside this repository. Updates must use the same key. The verification script checks signatures, checksums, manifest, DEX, ARM64 ELF alignment for 16 KiB pages, JNI, H.264 samples, G.711 decoding, video sizing and navigation logic without connecting to a camera or installing anything on a phone.
 
+For optional Android framework tests and renders, see [host testing](tests/host/README.md).
+
 ## Preview limits
 
-This build has been checked on a laptop only. The POCO F7 and other physical phones still need testing for sign-in, video decoding, audio output, gesture navigation and saving captures. One live view is supported. Talk, PTZ, microSD playback and simultaneous multi-camera video are unavailable on the phone. The only declared permission is `android.permission.INTERNET`.
+The APK and Android interface were tested on a laptop. Physical devices still need checks for live sign-in, hardware decoding, audio output, gestures, heat, bandwidth and real capture destinations. The only declared permission is `android.permission.INTERNET`. Talk, PTZ and microSD playback are Windows features.
 
-[Licence](../LICENSE) · [Dependency notices](../tv/THIRD-PARTY.txt) · [Upstream credits](../licenses/)
+[Licence](../LICENSE) · [Dependency notices](../tv/THIRD-PARTY.txt) · [Google Sans Flex licence](../licenses/GoogleSansFlex-OFL.txt) · [Upstream credits](../licenses/)

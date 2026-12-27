@@ -101,7 +101,7 @@ impl Catalog {
             }
             if q.is_empty()
                 || c.name.to_lowercase().contains(&q)
-                || c.model.to_lowercase().contains(&q)
+                || matches_camera_details(c, &q)
                 || (self.demo && self.name(c, Lang::EnGb).to_lowercase().contains(&q))
             {
                 self.filtered.push(i);
@@ -236,6 +236,21 @@ impl Catalog {
             .collect()
     }
 }
+fn matches_camera_details(camera: &Camera, query: &str) -> bool {
+    // An explicit revision can supersede the suffix in the raw relay model.
+    let model = camera.model_name();
+    let mut displayed = if camera.model.trim().starts_with("Tapo ") {
+        format!("Tapo {model}")
+    } else {
+        model.to_owned()
+    };
+    if let Some(version) = &camera.hardware_version {
+        displayed.push(' ');
+        displayed.push_str(version);
+    }
+    displayed.to_lowercase().contains(query)
+}
+
 fn natural_key(name: &str) -> (String, usize) {
     let clean = name.trim();
     let prefix = clean.trim_end_matches(|c: char| c.is_ascii_digit());
@@ -243,6 +258,14 @@ fn natural_key(name: &str) -> (String, usize) {
         prefix.to_lowercase(),
         clean[prefix.len()..].parse().unwrap_or(0),
     )
+}
+
+pub fn demo_scene(id: &str) -> usize {
+    // The demo has twelve cameras and six scenes. Give the first sorted
+    // page six different pictures and keep each one stable across view changes.
+    const SCENES: [usize; 12] = [0, 1, 2, 3, 4, 5, 0, 4, 1, 3, 0, 5];
+    let index: usize = id.trim_start_matches("demo-").parse().unwrap_or(0);
+    SCENES[index % SCENES.len()]
 }
 
 pub fn demo_cameras(n: usize) -> Vec<Camera> {
@@ -272,6 +295,14 @@ pub fn demo_cameras(n: usize) -> Vec<Camera> {
                 id: format!("demo-{i}"),
                 name,
                 model: format!("Tapo {model}"),
+                hardware_version: Some(
+                    match model {
+                        "C500" => "1.0",
+                        "C200" => "3.0",
+                        _ => "5.0",
+                    }
+                    .into(),
+                ),
                 online: Some(true),
                 shared: false,
                 ptz: model != "C100",
@@ -282,6 +313,30 @@ pub fn demo_cameras(n: usize) -> Vec<Camera> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn revision_search_follows_the_visible_version_without_altering_the_model() {
+        let mut c = demo_cameras(1).remove(0);
+        c.model = "Tapo C500 1.0".into();
+        c.hardware_version = Some("1.20".into());
+        assert!(matches_camera_details(&c, "tapo c500"));
+        assert!(matches_camera_details(&c, "c500 1.20"));
+        assert!(matches_camera_details(&c, "1.20"));
+        assert!(!matches_camera_details(&c, "1.0"));
+        assert_eq!(c.model, "Tapo C500 1.0");
+    }
+
+    #[test]
+    fn default_demo_grid_uses_six_different_scenes() {
+        let mut catalog = Catalog::default();
+        catalog.replace(demo_cameras(12), 6);
+        let scenes: HashSet<_> = catalog
+            .visible(6)
+            .into_iter()
+            .map(|i| demo_scene(&catalog.cameras[i].id))
+            .collect();
+        assert_eq!(scenes, HashSet::from([0, 1, 2, 3, 4, 5]));
+    }
+
     #[test]
     fn swap_order_persists_across_sync() {
         let mut c = Catalog::default();
@@ -299,6 +354,7 @@ mod tests {
             id: "demo-new".into(),
             name: "AAA New Camera".into(),
             model: "Tapo C200".into(),
+            hardware_version: None,
             online: Some(true),
             shared: false,
             ptz: true,
@@ -467,6 +523,7 @@ mod tests {
                 id: "off-a".into(),
                 name: "Beta".into(),
                 model: "C100".into(),
+                hardware_version: None,
                 online: Some(false),
                 shared: false,
                 ptz: false,
@@ -475,6 +532,7 @@ mod tests {
                 id: "unk-a".into(),
                 name: "Charlie".into(),
                 model: "C200".into(),
+                hardware_version: None,
                 online: None,
                 shared: false,
                 ptz: true,
@@ -483,6 +541,7 @@ mod tests {
                 id: "on-b".into(),
                 name: "Delta".into(),
                 model: "C500".into(),
+                hardware_version: None,
                 online: Some(true),
                 shared: false,
                 ptz: true,
@@ -491,6 +550,7 @@ mod tests {
                 id: "on-a".into(),
                 name: "Alpha".into(),
                 model: "C520WS".into(),
+                hardware_version: None,
                 online: Some(true),
                 shared: true,
                 ptz: true,
