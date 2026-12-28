@@ -228,11 +228,39 @@ impl App {
             0.
         };
         let screen = rect(x, top, player_w, b - top - 70. - strip);
-        fill(ui, screen, 20., pal.surf_lowest);
-        border(ui, screen, 20., pal.outline_var);
-        self.picture(ui, screen, c, true);
-
         let m = self.pool.get(&c.id).map(|j| j.read()).unwrap_or_default();
+        let viewable = !self.pause && m.fresh() && m.dims.0 > 0 && m.dims.1 > 0;
+        if viewable {
+            // Leave any space outside the actual frame in the window's
+            // theme. The entire picture remains available at 100%.
+            let frame = fit(screen, m.dims.0 as f32 / m.dims.1 as f32);
+            let area = ui.interact(
+                frame,
+                ui.id().with(("player-video", &c.id)),
+                Sense::click_and_drag(),
+            );
+            if area.double_clicked() {
+                self.player_zoom
+                    .toggle(frame, area.interact_pointer_pos().unwrap_or(frame.center()));
+            }
+            if self.player_zoom.active() {
+                let dragging = area.dragged();
+                if dragging {
+                    self.player_zoom.pan(frame, area.drag_delta());
+                }
+                area.on_hover_cursor(if dragging {
+                    CursorIcon::Grabbing
+                } else {
+                    CursorIcon::Grab
+                });
+            } else {
+                area.on_hover_cursor(CursorIcon::ZoomIn);
+            }
+        } else {
+            fill(ui, screen, 20., pal.surf_lowest);
+            border(ui, screen, 20., pal.outline_var);
+        }
+        self.picture(ui, screen, c, true, m, self.player_zoom);
         let rec_elapsed = self.pool.get(&c.id).and_then(|j| j.recording_elapsed());
         let ready = m.fresh() && !self.pause && !self.demo;
         let can_talk = ready && self.playing.is_none();
@@ -401,7 +429,17 @@ impl App {
             self.toggle_record(c);
         }
 
-        if player_w >= 540. {
+        let mut info_end = bar.right() - 16.;
+        if viewable {
+            // Reserve the expanded Record timer even before recording starts.
+            // Keep the +/- targets stationary at the side-panel breakpoint.
+            let right = bar.right() - 8.;
+            let width = (right - rec_r.left() - 94. - 6.).min(124.);
+            let z = rect(right - width, cy, width, 34.);
+            zoom_buttons(ui, z, "player-zoom", l, &mut self.player_zoom, None);
+            info_end = z.left() - 10.;
+        }
+        if info_end - rec_r.right() >= 112. {
             let info = if self.demo {
                 l.t("Demo tanpa audio", "Silent demo").to_string()
             } else if let Some(issue) = audio_issue {
@@ -415,14 +453,15 @@ impl App {
             } else {
                 format!("RAM  {} MiB", self.memory.resident())
             };
-            right(
-                ui,
-                bar.right() - 16.,
-                bar.center().y,
-                info,
-                12.,
-                pal.on_surf_var,
-            );
+            if ui
+                .painter()
+                .layout_no_wrap(info.clone(), normal(12.), pal.on_surf_var)
+                .size()
+                .x
+                <= info_end - rec_r.right() - 6.
+            {
+                right(ui, info_end, bar.center().y, info, 12., pal.on_surf_var);
+            }
         }
 
         if self.fullscreen {

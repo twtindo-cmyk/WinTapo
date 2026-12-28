@@ -244,6 +244,113 @@ pub fn glyph(ui: &Ui, x: f32, y: f32, t: &str, size: f32, c: Color32) {
 pub fn clipped(ui: &Ui, r: Rect, t: &str, size: f32, c: Color32) {
     clipped_font(ui, r, t, bold(size), c);
 }
+/// Preserve the distinguishing number of a long numbered camera name.
+pub fn camera_name(ui: &Ui, r: Rect, name: &str, size: f32, c: Color32) {
+    if r.width() < 16. {
+        return;
+    }
+    let prefix = name.trim_end_matches(|ch: char| ch.is_ascii_digit());
+    let suffix = &name[prefix.len()..];
+    if !suffix.is_empty() && !prefix.is_empty() {
+        let width = |s: &str| {
+            ui.painter()
+                .layout_no_wrap(s.to_owned(), bold(size), c)
+                .size()
+                .x
+        };
+        if width(name) > r.width() {
+            let suffix_w = width(suffix);
+            if r.width() > 22. + suffix_w {
+                let mut first = r;
+                first.max.x -= suffix_w + 2.;
+                clipped(ui, first, prefix.trim_end(), size, c);
+                title(ui, r.right() - suffix_w, r.center().y, suffix, size, c);
+                return;
+            }
+        }
+    }
+    clipped(ui, r, name, size, c);
+}
+
+/// The percentage in the middle also returns to the complete frame.
+pub fn zoom_buttons(
+    ui: &Ui,
+    r: Rect,
+    key: &str,
+    lang: crate::i18n::Lang,
+    zoom: &mut crate::zoom::Zoom,
+    tile_click: Option<Pos2>,
+) -> bool {
+    let pal = p(ui);
+    let side = ((r.width() - 36.) * 0.5).clamp(18., r.height());
+    let percent = zoom.percent();
+    let label = format!("{percent}%");
+    let mut changed = false;
+    fill(ui, r, r.height() * 0.5, pal.sec_cont);
+    for (step, x, width, text, help) in [
+        (
+            -1,
+            r.left(),
+            side,
+            "−",
+            lang.t("Perkecil 10%", "Zoom out 10%"),
+        ),
+        (
+            0,
+            r.left() + side,
+            r.width() - 2. * side,
+            label.as_str(),
+            lang.t("Kembali ke 100%", "Reset to 100%"),
+        ),
+        (
+            1,
+            r.right() - side,
+            side,
+            "+",
+            lang.t("Perbesar 10%", "Zoom in 10%"),
+        ),
+    ] {
+        let button = rect(x, r.top(), width, r.height());
+        let enabled = match step {
+            -1 => percent > 100,
+            1 => percent < 400,
+            _ => true,
+        };
+        let target = hit(ui, button, ("zoom", key, step)).on_hover_text(help);
+        if enabled && target.hovered() {
+            fill(ui, button, r.height() * 0.5, pal.primary_cont_hover);
+        }
+        middle(
+            ui,
+            button.center(),
+            text,
+            if step == 0 {
+                if width >= 43. {
+                    12.
+                } else {
+                    10.5
+                }
+            } else {
+                17.
+            },
+            if enabled {
+                pal.on_sec_cont
+            } else {
+                pal.outline
+            },
+        );
+        // A quick move and click can both arrive on the first hover frame.
+        // In that case egui routed the press to the underlying tile because
+        // the hover controls were not present in the prior frame.
+        if !changed && (target.clicked() || tile_click.is_some_and(|p| button.contains(p))) {
+            if enabled {
+                zoom.step(step);
+            }
+            changed = true;
+        }
+    }
+    changed
+}
 fn clipped_font(ui: &Ui, r: Rect, t: &str, font: FontId, c: Color32) {
     let size = font.size;
     let layout = ui.painter().layout_no_wrap(t.to_owned(), font, c);
@@ -261,8 +368,7 @@ fn clipped_font(ui: &Ui, r: Rect, t: &str, font: FontId, c: Color32) {
         right(ui, r.right(), r.center().y, "…", size, c);
     }
 }
-/// Keep the full hardware label wherever it fits. On compact tiles, use a
-/// labelled abbreviation and offer the complete text on hover.
+/// In Manage and the player, offer the full label on hover if space is tight.
 pub fn camera_details(
     ui: &Ui,
     bounds: Rect,

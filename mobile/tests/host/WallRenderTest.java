@@ -144,6 +144,85 @@ public class WallRenderTest {
         assertTrue(v.performClick());
         shadowOf(Looper.getMainLooper()).idle();
     }
+    // Drive the real OnTouchListener with Android multi-pointer events. A
+    // pinch must not leak a click/long press into the tile or the player.
+    private static void send(View target,long start,int step,int action,float... xs) {
+        sendAt(target,start,step,action,target.getHeight()/2f,xs);
+    }
+    private static void sendAt(View target,long start,int step,int action,float y,float... xs) {
+        MotionEvent.PointerProperties[] props=new MotionEvent.PointerProperties[xs.length];
+        MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[xs.length];
+        for(int n=0;n<xs.length;n++) {
+            props[n]=new MotionEvent.PointerProperties();
+            props[n].id=n;
+            props[n].toolType=MotionEvent.TOOL_TYPE_FINGER;
+            coords[n]=new MotionEvent.PointerCoords();
+            coords[n].x=xs[n];
+            coords[n].y=y;
+            coords[n].pressure=1f;
+            coords[n].size=.15f;
+        }
+        MotionEvent ev=MotionEvent.obtain(start,start+step*22L,action,xs.length,props,coords,
+            0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
+        try { assertTrue("Gesture not accepted, action "+action,target.dispatchTouchEvent(ev)); }
+        finally { ev.recycle(); }
+    }
+    private static void pinch(View target,boolean enlarge) {
+        long start=SystemClock.uptimeMillis();
+        float x=target.getWidth()/2f;
+        float a=enlarge?x*.20f:x*.92f;
+        float b=enlarge?x*.92f:x*.12f;
+        send(target,start,0,MotionEvent.ACTION_DOWN,x-a);
+        send(target,start,1,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),x-a,x+a);
+        for(int s=1;s<=10;s++) {
+            float radius=a+(b-a)*s/10f;
+            send(target,start,1+s,MotionEvent.ACTION_MOVE,x-radius,x+radius);
+        }
+        send(target,start,12,MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),x-b,x+b);
+        send(target,start,13,MotionEvent.ACTION_UP,x-b);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+    private static void pan(View target) {
+        long start=SystemClock.uptimeMillis();
+        float x=target.getWidth()*.5f;
+        send(target,start,0,MotionEvent.ACTION_DOWN,x);
+        send(target,start,1,MotionEvent.ACTION_MOVE,x+38);
+        send(target,start,2,MotionEvent.ACTION_UP,x+38);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+    private static void pinchAcrossTiles(TextureView texture,TextureView neighbour) {
+        View tile=(View)texture.getParent().getParent();
+        View board=(View)tile.getParent();
+        // Dispatch on the board so pointer splitting, child hit testing
+        // and translation to the first thumbnail's coordinates all run.
+        long start=SystemClock.uptimeMillis();
+        float w=tile.getWidth();
+        float y=tile.getTop()+texture.getHeight()/2f;
+        int second=1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT;
+        sendAt(board,start,0,MotionEvent.ACTION_DOWN,y,w*.45f);
+        sendAt(board,start,1,MotionEvent.ACTION_POINTER_DOWN|second,y,w*.45f,w*1.1f);
+        sendAt(board,start,2,MotionEvent.ACTION_MOVE,y,w*.12f,w*1.45f);
+        assertTrue("pinch must stay on the first tile",transform(texture,Matrix.MSCALE_X)>1.8f);
+        assertEquals(1f,transform(neighbour,Matrix.MSCALE_X),.02f);
+        sendAt(board,start,3,MotionEvent.ACTION_POINTER_UP|second,y,w*.12f,w*1.45f);
+        float left=transform(texture,Matrix.MTRANS_X);
+        sendAt(board,start,4,MotionEvent.ACTION_MOVE,y,w*.42f);
+        assertTrue("one finger continues to pan",transform(texture,Matrix.MTRANS_X)>left);
+        sendAt(board,start,5,MotionEvent.ACTION_UP,y,w*.42f);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+    static float transform(TextureView texture,int field) {
+        float[] data=new float[9];
+        texture.getTransform(new Matrix()).getValues(data);
+        return data[field];
+    }
+    static void checkNavigation(View root) {
+        View next=description(root,"Next page");
+        int[] where=new int[2];
+        next.getLocationInWindow(where);
+        int space=root.getHeight()-where[1]-next.getHeight();
+        assertTrue("Navigation gap "+space,space>=0 && space<=16);
+    }
     static View dialog() {
         Dialog d=ShadowDialog.getLatestDialog();
         assertTrue(d.isShowing());
@@ -169,6 +248,49 @@ public class WallRenderTest {
             }
         }
         return null;
+    }
+    // Exercise the non-demo naming path without admitting a real stream.
+    public static final class NamedWall extends CameraWall {
+        void showExamples() throws Exception {
+            cameras=new org.json.JSONArray();
+            for(int i=1;i<=6;i++) {
+                cameras.put(new org.json.JSONObject().put("id","example-"+i)
+                    .put("name","North entrance corridor "+i)
+                    .put("model_name","C520WS").put("hardware_version","1.0")
+                    .put("online",false));
+            }
+            catalogue("");
+        }
+    }
+    @Test public void distinguishNumberedCameras() throws Exception {
+        AssetManager assets=RuntimeEnvironment.getApplication().getAssets();
+        assets.getClass().getMethod("addAssetPath",String.class).invoke(assets,System.getProperty("wintapo.assets"));
+        try(ActivityController<NamedWall> run=Robolectric.buildActivity(NamedWall.class)) {
+            NamedWall wall=run.get();
+            wall.setTheme(android.R.style.Theme_Material_NoActionBar);
+            run.setup();
+            View root=wall.findViewById(android.R.id.content);
+            awaitText(root,"Try offline demo");
+            wall.showExamples();
+            for(int[] size:new int[][]{{412,850},{320,580},{850,360}}) {
+                draw(root,size[0],size[1],"numbered-"+size[0]);
+                List<TextureView> grid=textures(root);
+                assertEquals(6,grid.size());
+                for(int i=0;i<grid.size();i++) {
+                    ViewGroup card=(ViewGroup)grid.get(i).getParent().getParent();
+                    ViewGroup title=(ViewGroup)description(card,"Camera details, North entrance corridor "+(i+1)+",");
+                    assertNotNull(title);
+                    TextView label=(TextView)title.getChildAt(0);
+                    assertTrue(label.getText().toString().endsWith(Integer.toString(i+1)));
+                    int last=label.getLineCount()-1;
+                    assertEquals("number must be on a visible line",label.length(),label.getLayout().getLineEnd(last));
+                    assertTrue("label fits",label.getLayout().getLineWidth(last)<=label.getWidth()+1);
+                    assertTrue(search(card,"C520WS").isShown());
+                    assertTrue(search(card,"Offline").isShown());
+                    assertEquals(0,card.getScrollY());
+                }
+            }
+        }
     }
     @Test public void render() throws Exception {
         AssetManager m=RuntimeEnvironment.getApplication().getAssets();
@@ -203,9 +325,35 @@ public class WallRenderTest {
             assertEquals(6,workers.size());
             assertNotNull(search(root,"6 / 6 active"));
             checkTileActions(root);
+            checkNavigation(root);
+            assertNotNull(search(root,"C520WS · 360p"));
+            assertNull(search(root,"●  DEMO  ·  360p"));
+            for(TextureView v:views) {
+                ViewGroup picture=(ViewGroup)v.getParent();
+                assertEquals(2,picture.getChildCount());
+                assertEquals(View.GONE,picture.getChildAt(1).getVisibility());
+                assertTrue(Math.abs(v.getWidth()*9f/16f-v.getHeight())<=1);
+            }
+            View first=(View)views.get(0).getParent();
+            pinch(first,true);
+            assertTrue("pinch in grid",transform(views.get(0),Matrix.MSCALE_X)>1.2f);
+            assertEquals(1f,transform(views.get(1),Matrix.MSCALE_X),.02f);
+            float previous=transform(views.get(0),Matrix.MTRANS_X);
+            pan(first);
+            assertTrue("pan in grid",transform(views.get(0),Matrix.MTRANS_X)>previous);
+            pinch(first,false);
+            assertEquals(1f,transform(views.get(0),Matrix.MSCALE_X),.02f);
+            pinchAcrossTiles(views.get(0),views.get(1));
+            pinch(first,false);
+            assertEquals(1f,transform(views.get(0),Matrix.MSCALE_X),.02f);
+            assertEquals(6,textures(root).size());
+            assertNotNull(search(root,"6 / 6 active"));
+            draw(root,392,778,"portrait-compact");
+            checkNavigation(root);
             draw(root,850,360,"landscape");
             checkTileActions(root);
             draw(root,360,700,"compact");
+            checkNavigation(root);
             draw(root,320,580,"narrow");
             checkTileActions(root);
             for(TextureView texture:views) {
@@ -215,6 +363,8 @@ public class WallRenderTest {
             draw(root,412,850,"portrait2");
             click(description(root,"Pause, Garage"));
             awaitText(root,"5 / 6 active");
+            assertEquals(View.VISIBLE,search((View)views.get(2).getParent(),"Paused").getVisibility());
+            assertNull(search((View)views.get(2).getParent().getParent(),"C500 · 360p"));
             click(search(root,"Pause all"));
             draw(root,412,850,"paused");
             click(search(root,"Resume all"));
@@ -244,6 +394,23 @@ public class WallRenderTest {
             assertTrue("expected the Garage scene",focusScenes.contains(2));
             player.setBackground(new android.graphics.drawable.BitmapDrawable(a.getResources(),samples.get(2)));
             draw(root,412,850,"player");
+            View frame=(View)player.getParent();
+            pinch(frame,true);
+            assertTrue("pinch in player",player.getScaleX()>1.2f);
+            pan(frame);
+            assertTrue("drag in player",player.getTranslationX()>0);
+            draw(root,412,850,"player-zoom");
+            pinch(frame,false);
+            assertEquals(1f,player.getScaleX(),.02f);
+            assertEquals(0f,player.getTranslationX(),1);
+            pinch(frame,true);
+            assertEquals(4f,player.getScaleX(),.02f);
+            View reset=description(root,"400%, reset zoom");
+            click(reset);
+            assertEquals(View.GONE,reset.getVisibility());
+            assertEquals(1f,player.getScaleX(),.02f);
+            assertEquals(0f,player.getTranslationX(),1);
+            assertEquals(0f,player.getTranslationY(),1);
             TextView status=search(root,"● DEMO");
             assertEquals(1,status.getLineCount());
             assertTrue(status.getLayout().getLineWidth(0)<=status.getWidth()-status.getCompoundPaddingLeft()-status.getCompoundPaddingRight()+1);
@@ -270,6 +437,7 @@ public class WallRenderTest {
             assertNotNull(search(root,"2 / 2"));
             assertEquals(2,textures(root).size());
             draw(root,412,850,"second");
+            checkNavigation(root);
             click(description(root,"Previous page"));
             for(int count:new int[]{4,2,1,6}) {
                 draw(root,412,850,"grid-before-"+count);
@@ -326,7 +494,7 @@ public class WallRenderTest {
                 if(!v.isAvailable()) v.setSurfaceTexture(new SurfaceTexture(false));
                 v.getSurfaceTextureListener().onSurfaceTextureAvailable(v.getSurfaceTexture(),v.getWidth(),v.getHeight());
             }
-            awaitText((View)views.get(0).getParent(),"●  DEMO  ·  360p");
+            awaitText((View)views.get(0).getParent().getParent(),"C520WS · 360p");
             draw(root,320,580,"large-type-top");
             ViewGroup card=(ViewGroup)views.get(0).getParent().getParent();
             ScrollView viewport=(ScrollView)card.getParent().getParent();
@@ -334,7 +502,7 @@ public class WallRenderTest {
             viewport.scrollTo(0,viewport.getChildAt(0).getHeight());
             assertTrue(viewport.getScrollY()>0);
             assertNull(description(card,"Open camera, Front gate, DEMO"));
-            awaitText((View)views.get(5).getParent(),"●  DEMO  ·  360p");
+            awaitText((View)views.get(5).getParent().getParent(),"C200 · 360p");
             draw(root,320,580,"large-type-scrolled");
             assertTrue(!views.get(0).getLocalVisibleRect(new Rect()));
             assertTrue(views.get(5).getLocalVisibleRect(new Rect()));

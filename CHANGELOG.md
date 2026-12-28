@@ -1,15 +1,65 @@
 # WinTapo changelog
 
-Choose an edition to see what changed. Dates use Jakarta time (UTC+7). Each entry links to the original download and checksum.
+Choose an edition to see what changed. Dates use Jakarta time (UTC+7). Published entries link to their original downloads and checksums.
 
 Pilih edisi untuk melihat fitur baru, perubahan dan perbaikan. Tanggal mengikuti waktu Jakarta (WIB).
 
 | Version | Windows | Android phones | Android TV |
 |---|---|---|---|
+| 0.5.0 · Local review | [Compact previews and zoom](#windows-v050) | [Unobstructed grid and pinch](#mobile-v050) | [Zoom with a remote](#tv-v050) |
 | 0.4.0 | [Hardware labels and fonts](#windows-v040) | [Live grid and Android 9 support](#mobile-v040) | [Camera cards and capture fixes](#tv-v040) |
 | 0.3.0 | [Talk and audio fixes](#windows-v030) | [First phone app](#mobile-v030) | [Recording recovery](#tv-v030) |
 | 0.2.0 | [Grid, themes and capture](#windows-v020) | — | [Remote controls and capture](#tv-v020) |
 | 0.1 series | [First Windows app](#windows-v010) | — | [First TV preview](#tv-v010-alpha1) |
+
+## Windows v0.5.0
+
+**Local review build** · 2026-12-28 · [Notes](docs/Release.md)
+
+**Added**
+
+- Double-click a preview or a single-camera video to magnify the point under the cursor to 200%. Double-click again or select the percentage to return to 100%. Use **−** and **+** in 10 percentage point steps up to 400%.
+- Drag a magnified image to pan within the frame. Each preview has its own zoom. Drag the camera name to reorder while zoomed. One click still opens the player and Ctrl+click selects cameras.
+
+**Changed and fixed**
+
+- The sidebar keeps the camera name, model and hardware version. In the grid, each caption normally shows the name, a status dot and received resolution. Hover to reveal hardware details, frame rate when available and camera controls. A running recording retains its timer.
+- The grid sizes previews to the dimensions of incoming frames. This removes unused black bands on 2×2 tiles and preserves the aspect ratio for mixed feeds. Zoom and pan affect the display only. Screenshots, recordings and the physical camera stay unchanged.
+- Long names preserve their distinguishing suffix. The offline guide covers the new controls in English and Indonesian.
+
+**Bahasa Indonesia** · Model dan versi perangkat keras tetap terlihat di kiri. Di kanan, arahkan kursor ke pratinjau untuk melihat detailnya. Klik dua kali untuk memperbesar atau mengembalikan gambar. Seret nama untuk menukar posisi.
+
+## Mobile v0.5.0
+
+**Local review build** · 2026-12-28 · [Notes](mobile/RELEASE.md)
+
+**Added**
+
+- Pinch to zoom between 100% and 400% on a single thumbnail or the player. Drag to pan. Tap the player’s percentage to reset. A pinch stays with the first tile even if the other finger reaches a neighbouring one.
+
+**Changed and fixed**
+
+- The live picture is unobstructed. A status dot, model and received resolution sit below the name. The details sheet and player show the hardware revision. Stopped, offline and reconnecting cameras still show a message.
+- Captions can use two lines for long names and retain a distinguishing number on smaller screens. The last row fits a 320 × 580 dp test window at normal text size. Enlarged text can scroll.
+- Navigation stays close to the safe lower edge in portrait and in the side rail in landscape. Space between rows adapts to the available height. The grid keeps 48 dp touch targets.
+
+**Bahasa Indonesia** · Model dan resolusi tampil di bawah gambar. Ketuk nama untuk melihat versi perangkat keras. Renggangkan dua jari untuk memperbesar pratinjau atau pemutar dan rapatkan kembali untuk memperkecil.
+
+## TV v0.5.0
+
+**Local review build** · 2026-12-28 · [Notes](tv/RELEASE.md)
+
+**Added**
+
+- Open the controls and choose **Zoom** for 200%. Use the D-pad to pan. **OK** switches between panning and 10 percentage point adjustments with left and right. **Back** resets the view. A second **Back** returns to the previous screen.
+- The zoom hint shows the percentage and key assignments in English or Indonesian. Arrow keys control the image while zoom mode is active. The camera list stays idle until a camera is selected.
+
+**Changed and fixed**
+
+- Fit the TV player to the received frame ratio. Constrain panning to the available image and reset on a stream change. Compact controls leave room for Zoom and preserve remote navigation.
+- Mobile and TV both use version code 5 and retain separate package names and signing certificates. [Offline verification and remaining device checks](test-results/Hasil-uji.md) cover both editions.
+
+**Bahasa Indonesia** · Pilih **Zoom**, lalu geser tampilan dengan tombol arah. Tekan **OK** untuk mengubah skala menggunakan kiri atau kanan. **Kembali** mengatur ulang gambar sebelum meninggalkan pemutar.
 
 ## Windows v0.4.0
 

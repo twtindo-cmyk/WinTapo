@@ -25,8 +25,8 @@ function Test-Arm64PageAlignment([byte[]]$elf) {
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $apk = if ($Mobile) { (Resolve-Path -LiteralPath '..\mobile\dist\WinTapo-Mobile-v0.4.0-arm64.apk').Path }
-           else { (Resolve-Path -LiteralPath 'dist\WinTapo-TV-v0.4.0-arm.apk').Path }
+    $apk = if ($Mobile) { (Resolve-Path -LiteralPath '..\mobile\dist\WinTapo-Mobile-v0.5.0-arm64.apk').Path }
+           else { (Resolve-Path -LiteralPath 'dist\WinTapo-TV-v0.5.0-arm.apk').Path }
     $bt = $env:ANDROID_BUILD_TOOLS
     $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
     $javac = Join-Path $env:JAVA_HOME 'bin\javac.exe'
@@ -42,7 +42,7 @@ try {
     if ((Get-Content -LiteralPath $sums -Raw).Trim() -cne ($actual+'  '+[IO.Path]::GetFileName($apk))) { throw 'SHA-256 mismatch' }
     $manifest = & "$bt\aapt2.exe" dump badging $apk
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect application manifest' }
-    $markers=@("versionCode='4'", "versionName='0.4.0'", "'arm64-v8a'")
+    $markers=@("versionCode='5'", "versionName='0.5.0'", "'arm64-v8a'")
     if ($Mobile) {
         $markers+=@("package: name='com.gantech.wintapo.mobile'", "minSdkVersion:'28'", "targetSdkVersion:'36'",
             "launchable-activity: name='com.gantech.wintapo.mobile.PhoneActivity'", "uses-feature: name='android.hardware.touchscreen'")
@@ -86,10 +86,12 @@ try {
                     [IO.File]::WriteAllBytes($dex,$bytes)
                     $classes=& "$bt\dexdump.exe" $dex
                     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect DEX classes' }
-                    $required=@("Class descriptor  : 'Lio/wintapo/tv/MainActivity;'","name          : 'onFrame'","name          : 'onAudio'")
+                    $required=@("Class descriptor  : 'Lio/wintapo/tv/MainActivity;'","Class descriptor  : 'Lio/wintapo/tv/VideoZoom;'",
+                        "name          : 'onFrame'","name          : 'onAudio'")
                     if ($Mobile) { $required+=@("Class descriptor  : 'Lcom/gantech/wintapo/mobile/PhoneActivity;'","name          : 'onBackInvoked'",
+                        "Class descriptor  : 'Lcom/gantech/wintapo/mobile/ZoomTouch;'",
                         "Class descriptor  : 'Lcom/gantech/wintapo/mobile/CameraWall;'","Class descriptor  : 'Lio/wintapo/tv/PreviewStream;'") }
-                    elseif ($classes -match 'Lio/wintapo/tv/PreviewStream;') { throw 'Phone workers in TV package' }
+                    elseif ($classes -match 'Lio/wintapo/tv/PreviewStream;|Lcom/gantech/wintapo/mobile/') { throw 'Phone classes in TV package' }
                     foreach ($label in $required) {
                         if (!($classes -match [regex]::Escape($label))) { throw "Missing Android class or method $label" }
                     }
@@ -120,8 +122,10 @@ try {
         & $java -cp $test com.gantech.wintapo.mobile.WallStateTest
         if ($LASTEXITCODE -ne 0) { throw 'Mobile grid tests failed' }
     }
-    & $javac -encoding UTF-8 -d $test java\Screen.java tests\ScreenTest.java java\Avc.java java\DemoFrames.java tests\AvcTest.java tests\MainActivity.java
+    & $javac -encoding UTF-8 -d $test java\Screen.java tests\ScreenTest.java java\VideoZoom.java tests\VideoZoomTest.java java\Avc.java java\DemoFrames.java tests\AvcTest.java tests\MainActivity.java
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }
+    & $java -cp $test io.wintapo.tv.VideoZoomTest
+    if ($LASTEXITCODE -ne 0) { throw 'Zoom verification failed' }
     & $java -cp $test io.wintapo.tv.ScreenTest
     if ($LASTEXITCODE -ne 0) { throw 'Back routing or stream lifecycle tests failed' }
     & $java -cp $test io.wintapo.tv.AvcTest ..\assets\sd.h264pack ..\assets\hd.h264pack

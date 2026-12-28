@@ -15,6 +15,7 @@ live-screenshots/
 !/test-results/cargo-test.txt
 !/test-results/dll-imports.txt
 !/test-results/five-sd-en-GB.png
+!/test-results/windows-zoom-id.png
 !/test-results/mobile-portrait.png
 !/test-results/mobile-landscape.png
 !/test-results/mobile-light-id.png

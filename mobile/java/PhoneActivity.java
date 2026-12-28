@@ -25,7 +25,7 @@ import static com.gantech.wintapo.mobile.WallIcon.Shape.*;
 public final class PhoneActivity extends CameraWall {
     private final CameraAudio audio=new CameraAudio();
     private final Handler ui=new Handler(Looper.getMainLooper());
-    private TextView sound,quality,device;
+    private TextView sound,quality,device,zoomReset;
     private int picWidth=16,picHeight=9;
     private FrameLayout viewport;
     private LinearLayout controls;
@@ -47,7 +47,7 @@ public final class PhoneActivity extends CameraWall {
         if(!(root instanceof FrameLayout)) {
             viewport=null;
             controls=null;
-            sound=quality=device=null;
+            sound=quality=device=zoomReset=null;
         }
         safe.addView(root,new FrameLayout.LayoutParams(-1,-1));
         setContentView(safe);
@@ -137,7 +137,17 @@ public final class PhoneActivity extends CameraWall {
         picWidth=16;
         picHeight=9;
         frame.setOnClickListener(v->tapVideo());
+        frame.setMotionEventSplittingEnabled(false);
+        frame.setOnTouchListener(new ZoomTouch(frame,zoom,()->playingReady,this::applyZoom));
         frame.setContentDescription(t("Show or hide playback controls","Tampilkan atau sembunyikan kontrol"));
+        zoomReset=pillButton("",true,v->{zoom.reset();applyZoom();});
+        zoomReset.setVisibility(View.GONE);
+        zoomReset.setMinWidth(dp(72));
+        zoomReset.setPadding(dp(12),0,dp(12),0);
+        zoomReset.setTextSize(13);
+        LinearLayout.LayoutParams resetParams=new LinearLayout.LayoutParams(-2,dp(48));
+        resetParams.topMargin=dp(5);
+        badgeStack.addView(zoomReset,resetParams);
         osdBar.setOrientation(LinearLayout.VERTICAL);
         osdBar.setPadding(dp(6),dp(5),dp(6),dp(5));
         osdBar.setBackground(pillBg(0xf2141c1a,26,OUTLINE,1));
@@ -196,6 +206,17 @@ public final class PhoneActivity extends CameraWall {
         picWidth=w;
         picHeight=h;
         if(viewport!=null) viewport.requestLayout();
+    }
+
+    @Override protected void applyZoom() {
+        super.applyZoom();
+        if(zoomReset==null) return;
+        zoomReset.setVisibility(zoom.active()?View.VISIBLE:View.GONE);
+        if(zoom.active()) {
+            String scale=zoom.percent()+"%";
+            zoomReset.setText(scale+"  ×");
+            zoomReset.setContentDescription(scale+t(", reset zoom",", atur ulang zoom"));
+        }
     }
 
     private void fitVideo(int w,int h) {

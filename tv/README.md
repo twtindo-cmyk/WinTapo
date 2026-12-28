@@ -1,10 +1,14 @@
-# WinTapo TV (v0.4.0)
+# WinTapo TV v0.5.0 · Local review
 
-[Download Android TV v0.4.0 APK](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.4.0) · [Windows Portable edition](../README.md) · [Android phones](../mobile/README.md) · [Changelog](../CHANGELOG.md#tv-v040)
+[Published Android TV v0.4.0 APK](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.4.0) · [Windows Portable edition](../README.md) · [Android phones](../mobile/README.md) · [Changelog](../CHANGELOG.md#tv-v050)
 
 WinTapo TV is an independent, lightweight Tapo viewer designed for TV remotes and low-memory Android TVs (1 GB RAM target). Physical TV testing is still pending. The APK supports ARMv7 and ARM64 with Android 7.0 or later.
 
-## What's new in v0.4.0
+## Remote controls in v0.5.0
+
+Press **OK** while watching, choose **Zoom** and confirm to start at 200%. Use the D-pad to pan within the picture. Press **OK** for 10 percentage point steps with **Left / Right** between 100% and 400%. Press **OK** again to pan. **Back** resets the view before returning to normal playback. While zoom mode is active the arrows stay with the current camera. Zoom is local to the screen and keeps the full image in captures.
+
+## Camera list
 
 ![WinTapo TV catalogue rendered with sample devices](../test-results/tv-catalogue.png)
 
@@ -13,11 +17,11 @@ WinTapo TV is an independent, lightweight Tapo viewer designed for TV remotes an
 - The status badge has its own width. Capture names distinguish rapid saves. Incomplete downloads are cleaned up after a failed write.
 - The TV catalogue uses no video decoder until you select a camera. TV keeps one SD feed for the 1 GB memory target. For a live multi-camera grid, use the [phone](../mobile/README.md) or [Windows](../README.md) edition.
 
-The image is a host render with synthetic camera entries. The package stays `io.wintapo.tv` and uses the same signing certificate as v0.3.0.
+The image is a host render with synthetic camera entries. The package stays `io.wintapo.tv` and uses the same signing certificate as v0.4.0.
 
 ## Install and check playback
 
-1. Download `WinTapo-TV-v0.4.0-arm.apk` and `SHA256SUMS.txt` from the same GitHub release. Verify with `Get-FileHash .\WinTapo-TV-v0.4.0-arm.apk`.
+1. Compare `Get-FileHash .\WinTapo-TV-v0.5.0-arm.apk` with the entry in `SHA256SUMS.txt` from the same local build.
 2. Copy the APK to a USB drive and open it with a file manager on your TV. Enable unknown-source install temporarily for that file manager only, then turn it off again.
 3. Open **WinTapo TV**, select **Try offline demo** first, and test **OK** to open the remote OSD, **Screenshot**, **Record/Stop** and **Pause/Resume**.
 4. Sign in with your TP-Link ID (email or Tapo app 2FA). **Stay signed in** stores an encrypted session in Android Keystore locally on the TV.
@@ -26,9 +30,9 @@ The image is a host render with synthetic camera entries. The package stays `io.
 
 ## Panduan Bahasa Indonesia
 
-Salin **`WinTapo-TV-v0.4.0-arm.apk`** ke flashdisk lalu buka dari pengelola file TV. Aktifkan izin pemasangan hanya untuk aplikasi pengelola file itu lalu matikan kembali setelah selesai.
+Kirim **`WinTapo-TV-v0.5.0-arm.apk`** dari HP ke TV atau salin lewat flashdisk. Buka berkasnya dari pengelola file TV. Aktifkan izin pemasangan hanya untuk aplikasi pengelola file itu lalu matikan kembali setelah selesai.
 
-Nama, model, versi perangkat keras, dan status kini tampil di kartu kamera. Buka **WinTapo TV**, pilih **Bahasa Indonesia**, lalu coba **Coba demo offline**. Saat menonton, tekan **OK** di remote untuk memunculkan menu bawah (**Sebelumnya**, **Jeda/Lanjut**, **Tangkapan**, **Rekam/Stop**, **Lanjut**, **Kembali**). Buka **Setelan** untuk menyegarkan daftar kamera secara manual, berganti bahasa, atau keluar. Tangkapan layar PNG membutuhkan Android 8 atau lebih baru. PNG dan rekaman MP4 tanpa suara tersimpan di **Download/WinTapo** pada Android 10 ke atas atau di folder unduhan aplikasi pada versi sebelumnya. Aplikasi tetap hanya meminta izin **INTERNET**, satu video SD aktif dalam satu waktu, tanpa suara/PTZ/grid multi-kamera agar ringan di TV RAM 1 GB.
+Nama, model, versi perangkat keras, dan status kini tampil di kartu kamera. Buka **WinTapo TV**, pilih **Bahasa Indonesia**, lalu coba **Coba demo offline**. Saat menonton, tekan **OK** di remote untuk memunculkan menu bawah (**Sebelumnya**, **Jeda/Lanjut**, **Tangkapan**, **Rekam/Stop**, **Zoom**, **Lanjut**, **Kembali**). Pilih **Zoom** untuk memperbesar ke 200%. Tombol arah menggeser gambar. Tekan **OK** untuk mengubah skala dengan tombol kiri dan kanan, lalu **Kembali** untuk mengatur ulang. Buka **Setelan** untuk menyegarkan daftar kamera secara manual, berganti bahasa, atau keluar. Tangkapan layar PNG membutuhkan Android 8 atau lebih baru. PNG dan rekaman MP4 tanpa suara tersimpan di **Download/WinTapo** pada Android 10 ke atas atau di folder unduhan aplikasi pada versi sebelumnya. Aplikasi tetap hanya meminta izin **INTERNET**, satu video SD aktif dalam satu waktu, tanpa suara/PTZ/grid multi-kamera agar ringan di TV RAM 1 GB.
 
 ## Build on Windows
 
@@ -45,6 +49,6 @@ $env:ANDROID_BUILD_TOOLS = "$env:ANDROID_HOME\build-tools\35.0.0"
 
 ## Limits and verification
 
-Video only (no audio, talk, PTZ or microSD playback). One SD H.264 stream at a time via Android `MediaCodec`. Host checks verify both ARM ABIs, v2/v3 APK signatures, ZIP and ARM64 16 KiB segment alignment, Leanback launcher and DEX classes, `INTERNET`-only permission, JNI exports, H.264 IDR/SPS/PPS parsing, Back navigation, pause and foreground rules and Rust tests. The [host tests](../mobile/tests/host/README.md) also cover the TV catalogue and settings. Physical TV performance and RAM usage still require on-device verification.
+Video only (no audio, talk, PTZ or microSD playback). One SD H.264 stream at a time via Android `MediaCodec`. Host checks verify both ARM ABIs, v2/v3 APK signatures, ZIP and ARM64 16 KiB segment alignment, Leanback launcher and DEX classes, `INTERNET`-only permission, JNI exports, H.264 IDR/SPS/PPS parsing, Back navigation, pause and foreground rules and Rust tests. The [host tests](../mobile/tests/host/README.md) also cover the TV catalogue, settings, zoom mode, panning, step changes and Back. Physical TV performance and RAM usage still require on-device verification.
 
 [Licence](../LICENSE) · [Dependency notices](THIRD-PARTY.txt) · [Google Sans Flex licence](../licenses/GoogleSansFlex-OFL.txt) · [Upstream credits](../licenses/)

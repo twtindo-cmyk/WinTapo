@@ -22,12 +22,12 @@ New-Item -ItemType Directory -Path $classes -Force | Out-Null
 if ($TV) {
     if (!$Api) { $Api=@(28,35) }
     if ($Api | Where-Object { $_ -notin 28,35 }) { throw 'Choose 28 or 35 for TV host tests.' }
-    $apk="$repo\tv\dist\WinTapo-TV-v0.4.0-arm.apk"
+    $apk="$repo\tv\dist\WinTapo-TV-v0.5.0-arm.apk"
     $dirs=@("$repo\tv\java","$repo\tv\tests\host")
     $tests=@('io.wintapo.tv.TvCatalogueTest')
 } else {
     if (!$Api) { $Api=@(28,29,30,35,36) }
-    $apk="$repo\mobile\dist\WinTapo-Mobile-v0.4.0-arm64.apk"
+    $apk="$repo\mobile\dist\WinTapo-Mobile-v0.5.0-arm64.apk"
     $dirs=@("$repo\tv\java","$repo\mobile\java",$PSScriptRoot)
     $tests=@('com.gantech.wintapo.mobile.WallRenderTest','io.wintapo.tv.CaptureStoreTest')
 }

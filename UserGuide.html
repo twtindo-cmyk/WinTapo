@@ -33,9 +33,9 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <header><div class="brand"><span class="logo" aria-hidden="true"></span>WinTapo</div>
 <nav aria-label="Language / Bahasa"><label for="en" lang="en-GB">English</label><label for="id" lang="id">Bahasa Indonesia</label></nav></header>
 <article lang="en-GB">
-<p class="version">WINDOWS X64 PORTABLE &nbsp; / &nbsp; VERSION 0.4.0</p>
+<p class="version">WINDOWS X64 PORTABLE &nbsp; / &nbsp; VERSION 0.5.0</p>
 <h1>View your Tapo cameras on Windows</h1>
-<p class="lead">Extract <b>WinTapo-v0.4.0-Windows-x64-Portable.zip</b> and run <b>WinTapo.exe</b>. You can view online cameras at home or away without opening router ports.</p>
+<p class="lead">Extract <b>WinTapo-v0.5.0-Windows-x64-Portable.zip</b> and run <b>WinTapo.exe</b>. You can view online cameras at home or away without opening router ports.</p>
 <div class="grid">
 <section><h3>Try it without an account</h3>
 <p>Choose <b>Try the offline demo</b> to arrange cameras, pause a stream or save a clip. The demo uses generated footage. Listen and Talk require a live camera.</p></section>
@@ -51,10 +51,12 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <p>While listening, <b>Check speakers</b> indicates a problem with the Windows output device. <b>No audio</b> means WinTapo has received no playable audio from the camera for three seconds. The message clears when audio returns.</p>
 <aside><b>Microphone privacy</b> &nbsp; Releasing the mouse, moving the pointer or switching to another app can leave your microphone on. Click <b>Stop</b> before stepping away. Minimising WinTapo, leaving the live view, pausing video or losing the live feed also ends Talk.</aside>
 <h2>Read a camera label</h2>
-<p><b>Model C500 - Hardware version 1.0</b> identifies the camera model and its hardware revision. A compact view can shorten the label to <b>C500 · HW 1.0</b>. Hover over the label or open the camera for details. WinTapo omits the version when it is unavailable.</p>
+<p>The left sidebar keeps the model and hardware version under each name. <b>Model C500 - Hardware version 1.0</b> identifies the camera and its revision. Narrow rows may show <b>C500 · HW 1.0</b>. Versions appear only when supplied by the camera. Hover over a preview to see these details in the grid.</p>
 <h2>Arrange and manage cameras</h2>
 <ul>
-<li><b>Layout</b> — click the grid size to choose <b>1×1</b>, <b>2×2</b>, <b>3×2</b> or <b>3×3</b>. Hover over a tile or sidebar row to reveal the six-dot drag handle. Drag one camera onto another to swap their positions. The grid and sidebar share the saved order.</li>
+<li><b>Layout</b> — click the grid size to choose <b>1×1</b>, <b>2×2</b>, <b>3×2</b> or <b>3×3</b>. Hover over a tile or sidebar row to reveal the six-dot drag handle. Drag one camera name onto another to swap their positions. The grid and sidebar share the saved order.</li>
+<li><b>Zoom</b> — double-click a point in a preview or the single-camera player to see it at 200%. Double-click again or click the percentage to return to 100%. The <b>−</b> and <b>+</b> buttons change the scale by 10 percentage points, up to 400%. Drag a magnified picture to pan. A single click on the preview opens the player.</li>
+<li>Zoom changes only your view. The camera stays still, and screenshots and recordings keep the original frame.</li>
 <li><b>Selection</b> — use <b>Ctrl+click</b> on sidebar rows to show a group of cameras. Right-click a camera or open <b>Manage</b> to hide it on this laptop. Open <b>Manage</b> to see hidden cameras or show them again.</li>
 <li><b>Pause</b> — hover over a live tile and click <b>Pause</b> to free memory. The camera can keep recording to its card. Turn on <b>Settings → Remember paused cameras</b> to keep individual pauses after a restart.</li>
 <li><b>Always on top</b> — click the pin near the top right. It turns from left to down when active. To try it, resize WinTapo and select another window that overlaps it. WinTapo stays in front. Click the pin again to unpin.</li>
@@ -63,7 +65,7 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <h2>Adding a camera</h2>
 <p>Pair the new camera in the official Tapo app using the same TP-Link ID. In WinTapo, choose <b>Settings → Camera list → Refresh</b>. The list loads when you sign in or restore a session. Refresh it manually after changes. If a camera is missing, clear the search, check other pages and look in <b>Manage</b>.</p>
 <h2>Why one tile can show 720p and another 360p</h2>
-<p>The grid requests SD from each camera. The badge shows the height of the video frames received. Cameras can deliver different resolutions for the same request. Hover over a live resolution badge to compare the requested quality with the actual width and height. Open one camera to choose <b>SD</b> or <b>HD</b>.</p>
+<p>The grid requests SD from each camera. The number below the image shows the height of the frames received. Cameras can deliver different resolutions for the same request. Hover over a preview to see the frame rate when available. Hover over the resolution to compare the request with the received dimensions. Open a camera to choose <b>SD</b> or <b>HD</b>.</p>
 <h2>Capture and playback</h2>
 <ul>
 <li>Hover over a tile or use the controls below a single camera to take a PNG screenshot or record an MP4. Stop the recording to save it. WinTapo saves both to your <b>Desktop</b>. Local MP4 recordings contain video only.</li>
@@ -77,12 +79,13 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <aside><b>Signing out</b> &nbsp; If you choose <b>Keep me signed in on this laptop</b>, anyone using your unlocked Windows profile can open WinTapo. Click the door-and-arrow icon beside Settings and confirm <b>Sign out</b> to remove the saved session from Windows Credential Manager (<code>WinTapo/Tapo/v1</code>). Deleting the portable folder leaves the session intact.</aside>
 <h2>Using Android</h2>
 <p>For a touchscreen phone running Android 9 or later on ARM64, choose <b>WinTapo Mobile</b> (<code>com.gantech.wintapo.mobile</code>). It installs alongside the official Tapo app. The phone opens a live grid of up to six muted SD feeds per page. Tap a picture for single-camera controls or tap its name for hardware details. Android 10 and later save captures in <b>Download/WinTapo</b>. Android 9 uses the app’s own Downloads folder. Copy any files you want to keep before uninstalling. For a TV with a remote, choose <b>WinTapo TV</b>. Talk, pan/tilt controls and microSD playback are Windows features.</p>
+<p>On a phone, pinch a preview or the player to zoom. Drag to pan. Tap the percentage in the player to reset. On TV, open the controls with <b>OK</b>, choose <b>Zoom</b> and use the arrows to pan. Press <b>OK</b> to switch to 10% steps with left and right. <b>Back</b> resets the view.</p>
 <footer>WinTapo is an independent viewer that uses an unofficial cloud interface. It does not save passwords or verification codes. Files under <code>%LOCALAPPDATA%\WinTapo\</code> store language, theme, the option to remember pauses and SHA-256 digests for hidden, paused and ordered cameras.</footer>
 </article>
 <article lang="id">
-<p class="version">WINDOWS X64 PORTABEL &nbsp; / &nbsp; VERSI 0.4.0</p>
+<p class="version">WINDOWS X64 PORTABEL &nbsp; / &nbsp; VERSI 0.5.0</p>
 <h1>Pantau kamera Tapo dari laptop Windows</h1>
-<p class="lead">Ekstrak <b>WinTapo-v0.4.0-Windows-x64-Portable.zip</b> lalu buka <b>WinTapo.exe</b>. Kamu bisa memantau kamera yang terhubung ke internet dari rumah maupun saat bepergian tanpa membuka port router.</p>
+<p class="lead">Ekstrak <b>WinTapo-v0.5.0-Windows-x64-Portable.zip</b> lalu buka <b>WinTapo.exe</b>. Kamu bisa memantau kamera yang terhubung ke internet dari rumah maupun saat bepergian tanpa membuka port router.</p>
 <div class="grid">
 <section><h3>Coba tanpa akun</h3>
 <p>Pilih <b>Coba demo offline</b> untuk mengatur kamera, menjeda tayangan, atau menyimpan klip. Demo menggunakan video buatan. Fitur Dengar dan Bicara memerlukan tayangan langsung dari kamera.</p></section>
@@ -98,10 +101,12 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <p>Saat fitur Dengar aktif, pesan <b>Cek speaker</b> menandakan masalah pada perangkat keluaran suara di Windows. <b>Tanpa audio</b> berarti selama tiga detik WinTapo belum menerima suara yang bisa diputar dari kamera. Pesan hilang saat suara kembali.</p>
 <aside><b>Privasi mikrofon</b> &nbsp; Mikrofon bisa tetap aktif saat kamu melepas tombol mouse, menggeser kursor, atau beralih aplikasi. Klik <b>Stop</b> sebelum meninggalkan laptop. Sambungan juga terputus jika kamu meminimalkan jendela WinTapo, keluar dari tayangan langsung, menjeda video, atau kehilangan sinyal video.</aside>
 <h2>Membaca label kamera</h2>
-<p><b>Model C500 - Versi perangkat keras 1.0</b> menunjukkan model kamera dan revisi perangkat kerasnya. Jika ruang terbatas, label bisa disingkat menjadi <b>C500 · HW 1.0</b>. Arahkan kursor ke label atau buka kamera untuk melihat detailnya. Versi hanya ditampilkan jika tersedia.</p>
+<p>Daftar di kiri tetap menampilkan model dan versi perangkat keras di bawah nama kamera. <b>Model C500 - Versi perangkat keras 1.0</b> bisa disingkat menjadi <b>C500 · HW 1.0</b> jika ruang terbatas. Versi hanya muncul jika tersedia. Di grid, arahkan kursor ke gambar untuk melihat detail tersebut.</p>
 <h2>Atur dan kelola kamera</h2>
 <ul>
-<li><b>Tata letak</b> — klik ukuran grid untuk memilih <b>1×1</b>, <b>2×2</b>, <b>3×2</b>, atau <b>3×3</b>. Arahkan kursor ke kotak kamera atau baris di daftar kiri agar pegangan enam titik muncul. Seret satu kamera ke kamera lain untuk menukar posisi. Grid dan daftar kiri memakai urutan tersimpan yang sama.</li>
+<li><b>Tata letak</b> — klik ukuran grid untuk memilih <b>1×1</b>, <b>2×2</b>, <b>3×2</b>, atau <b>3×3</b>. Arahkan kursor ke kotak kamera atau baris di daftar kiri agar pegangan enam titik muncul. Seret nama kamera ke kamera lain untuk menukar posisi. Grid dan daftar kiri memakai urutan tersimpan yang sama.</li>
+<li><b>Zoom</b> — klik dua kali pada bagian video yang ingin diperbesar hingga 200%. Klik dua kali lagi atau klik angka persentase untuk kembali ke 100%. Tombol <b>−</b> dan <b>+</b> mengubah skala 10 poin persentase per klik hingga 400%. Seret gambar yang diperbesar untuk menggeser tampilan. Klik sekali pada pratinjau untuk membuka pemutar.</li>
+<li>Zoom hanya mengubah tampilan di layar. Posisi kamera tetap sama dan tangkapan layar maupun rekaman tetap memuat seluruh gambar.</li>
 <li><b>Pilihan kamera</b> — gunakan <b>Ctrl+klik</b> di daftar kiri untuk menampilkan beberapa kamera pilihan. Klik kanan atau buka <b>Kelola</b> untuk menyembunyikan kamera di laptop ini. Buka <b>Kelola</b> untuk melihat dan menampilkan kembali kamera yang disembunyikan.</li>
 <li><b>Jeda</b> — arahkan kursor ke kotak kamera lalu klik <b>Jeda</b> untuk menghemat memori. Kamera tetap bisa merekam ke kartu memori. Aktifkan <b>Pengaturan → Ingat kamera dijeda</b> untuk menyimpan status jeda saat aplikasi dibuka ulang.</li>
 <li><b>Selalu di atas</b> — klik ikon pin di kanan atas. Saat aktif, ujung pin berputar dari kiri ke bawah. Coba kecilkan ukuran jendela WinTapo lalu klik jendela lain yang bertumpang tindih. WinTapo tetap di depan. Klik pin lagi untuk melepasnya.</li>
@@ -110,7 +115,7 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <h2>Menambah kamera</h2>
 <p>Daftarkan kamera baru di aplikasi resmi Tapo dengan TP-Link ID yang sama. Di WinTapo, pilih <b>Pengaturan → Daftar kamera → Perbarui</b>. Daftar dimuat saat masuk atau memulihkan sesi. Perbarui secara manual setelah ada perubahan. Jika kamera belum muncul, kosongkan pencarian, cek halaman lain, lalu periksa menu <b>Kelola</b>.</p>
 <h2>Kenapa ada kamera yang menampilkan 720p dan yang lain 360p?</h2>
-<p>Grid meminta kualitas SD dari setiap kamera. Angka di layar menunjukkan tinggi gambar video yang diterima. Resolusinya bisa berbeda walaupun permintaannya sama. Arahkan kursor ke angka resolusi di tayangan langsung untuk membandingkan kualitas yang diminta dengan lebar dan tinggi gambar yang diterima. Buka satu kamera untuk memilih <b>SD</b> atau <b>HD</b>.</p>
+<p>Grid meminta kualitas SD dari setiap kamera. Angka di bawah gambar menunjukkan tinggi video yang diterima. Resolusi bisa berbeda walaupun permintaannya sama. Arahkan kursor ke pratinjau untuk melihat FPS jika tersedia atau ke angka resolusi untuk melihat ukuran gambar lengkap. Buka satu kamera untuk memilih <b>SD</b> atau <b>HD</b>.</p>
 <h2>Tangkap layar dan putar rekaman</h2>
 <ul>
 <li>Arahkan kursor ke kotak kamera atau gunakan tombol di bawah tayangan satu kamera untuk menyimpan tangkapan layar PNG atau merekam MP4. Hentikan perekaman untuk menyimpan hasilnya. Keduanya tersimpan di <b>Desktop</b>. Rekaman MP4 lokal hanya berisi video tanpa suara.</li>
@@ -124,5 +129,6 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <aside><b>Keluar dari akun</b> &nbsp; Jika kamu memilih <b>Ingat sesi di laptop ini</b>, siapa pun yang memakai profil Windows yang terbuka bisa mengakses WinTapo. Klik ikon pintu dengan panah di samping Pengaturan lalu pilih <b>Keluar</b> untuk menghapus sesi dari Windows Credential Manager (<code>WinTapo/Tapo/v1</code>). Menghapus folder portabel saja tidak menghapus sesi.</aside>
 <h2>Menggunakan Android</h2>
 <p>Untuk HP layar sentuh ARM64 dengan Android 9 ke atas, pilih <b>WinTapo Mobile</b> (<code>com.gantech.wintapo.mobile</code>). Aplikasi ini bisa dipasang berdampingan dengan Tapo. Di HP, tampilan awal memuat hingga enam video SD tanpa suara per halaman. Ketuk gambar untuk membuka pemutar atau ketuk namanya untuk melihat detail perangkat. Pada Android 10 ke atas, hasil tangkapan masuk ke <b>Download/WinTapo</b>. Android 9 memakai folder unduhan milik aplikasi. Salin file yang ingin disimpan sebelum menghapus aplikasi. Untuk TV dengan remote, pilih <b>WinTapo TV</b>. Fitur Bicara, kendali arah kamera, dan pemutaran microSD tersedia di Windows.</p>
+<p>Di HP, renggangkan atau rapatkan dua jari pada pratinjau maupun pemutar. Geser gambar dengan satu jari. Ketuk angka persentase di pemutar untuk kembali ke 100%. Di TV, tekan <b>OK</b> untuk membuka kontrol, pilih <b>Zoom</b>, lalu gunakan tombol arah untuk menggeser gambar. Tekan <b>OK</b> untuk mengatur zoom dengan tombol kiri dan kanan. Tekan <b>Kembali</b> untuk mengatur ulang tampilan.</p>
 <footer>WinTapo adalah aplikasi independen yang memakai antarmuka cloud tidak resmi. WinTapo tidak menyimpan kata sandi atau kode verifikasi. File di <code>%LOCALAPPDATA%\WinTapo\</code> menyimpan bahasa, tema, opsi ingat jeda, serta hash SHA-256 untuk urutan kamera, kamera tersembunyi, dan kamera yang dijeda.</footer>
 </article></body></html>

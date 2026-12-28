@@ -74,7 +74,7 @@ try {
     $env:WT_PASS=[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($cred),$null,$scope))
     $dist=Join-Path $project 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $name=if ($Mobile) { 'WinTapo-Mobile-v0.4.0-arm64.apk' } else { 'WinTapo-TV-v0.4.0-arm.apk' }
+    $name=if ($Mobile) { 'WinTapo-Mobile-v0.5.0-arm64.apk' } else { 'WinTapo-TV-v0.5.0-arm.apk' }
     $apk=Join-Path $dist $name
     Invoke-TvTool $java @('-jar',"$bt\lib\apksigner.jar",'sign','--ks',$store,'--ks-key-alias',$keyAlias,'--ks-pass','env:WT_PASS','--v4-signing-enabled','false','--out',$apk,"$out\aligned.apk")
     Invoke-TvTool $java @('-jar',"$bt\lib\apksigner.jar",'verify','--verbose','--print-certs',$apk)

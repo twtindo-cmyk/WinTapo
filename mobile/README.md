@@ -1,10 +1,10 @@
-# WinTapo Mobile v0.4.0
+# WinTapo Mobile v0.5.0 · Local review
 
-[Download the ARM64 APK](https://github.com/twtindo-cmyk/WinTapo/releases/download/mobile-v0.4.0/WinTapo-Mobile-v0.4.0-arm64.apk) · [Release notes and checksum](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.4.0) · [Windows](../README.md) · [Android TV](../tv/README.md) · [Changelog](../CHANGELOG.md#mobile-v040)
+[Published v0.4.0 ARM64 APK](https://github.com/twtindo-cmyk/WinTapo/releases/download/mobile-v0.4.0/WinTapo-Mobile-v0.4.0-arm64.apk) · [Release notes and checksum](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.4.0) · [Windows](../README.md) · [Android TV](../tv/README.md) · [Changelog](../CHANGELOG.md#mobile-v050)
 
 Watch up to **six cameras at once** on a touchscreen phone with **64-bit ARM Android 9 or later**. The APK targets Android 16 (API 36) and declares no maximum SDK. It contains only the `arm64-v8a` native library. A phone running a 32-bit Android system cannot install this edition, even if its processor is 64-bit.
 
-The package `com.gantech.wintapo.mobile` installs alongside TP-Link Tapo. WinTapo has its own sign-in and settings. The v0.4.0 signing certificate matches v0.3.0, so the APK can update the existing phone edition.
+The package `com.gantech.wintapo.mobile` installs alongside TP-Link Tapo. WinTapo has its own sign-in and settings. The v0.5.0 signing certificate matches v0.4.0, so the APK can update the existing phone edition.
 
 ## Camera grid
 
@@ -15,17 +15,20 @@ The package `com.gantech.wintapo.mobile` installs alongside TP-Link Tapo. WinTap
 
 These [Android 16 host renders](../test-results/Hasil-uji.md#android-builds) show frames decoded from the bundled demo. Actual camera names, availability and resolution depend on your account.
 
+The normal grid keeps the picture clear. The dot, model and received resolution appear below the camera name. The header counts active cameras. A pause, a failed connection or an offline camera replaces the image with a message. On tall screens the grid redistributes spare space between rows, with the page controls just inside the system insets.
+
 1. Open the grid button beside **Overview** to choose 1, 2, 4 or 6 cameras per page. The app remembers the layout. The maximum depends on the phone’s H.264 decoder. Choose fewer tiles if the decoder is busy, the phone gets warm or you want to save data.
 2. Tap **Pause** beside a camera name to pause just that preview. **Pause all** keeps individual pauses when you resume. A dropped stream retries twice. Tap the retry icon to try again.
 3. Tap the name or hold the picture to see the model, hardware version and decoded dimensions when available. **HW** is the hardware revision. WinTapo leaves it out when unknown.
 4. Tap a picture to open the player. Back returns to the selected camera’s page. Rotate the phone to move the controls to the side. Very narrow windows and large text can require scrolling. Fully hidden pictures stop streaming.
-5. Open **Settings** to change language or theme, sign out or refresh the list after adding cameras in Tapo. The theme can follow the system or stay dark or light.
+5. Pinch on a picture to zoom from 100% to 400%. Drag to pan. This works independently on each preview and in the player. Pinch back to 100%, or tap the percentage in the player. Captures keep the original view.
+6. Open **Settings** to change language or theme, sign out or refresh the list after adding cameras in Tapo. The theme can follow the system or stay dark or light.
 
 ![Three columns and two rows of demo cameras in landscape](../test-results/mobile-landscape.png)
 
 ## First use
 
-1. Download `WinTapo-Mobile-v0.4.0-arm64.apk` and `SHA256SUMS.txt` from the same release. Compare the digest with `Get-FileHash .\WinTapo-Mobile-v0.4.0-arm64.apk` in PowerShell.
+1. For this local build, compare `Get-FileHash .\WinTapo-Mobile-v0.5.0-arm64.apk` with the entry in `SHA256SUMS.txt` from the same build.
 2. Copy the APK to your phone and open it in the file manager. If prompted, allow installations from that file manager and turn the setting off again afterwards.
 3. Select **Try offline demo** to explore the grid and the player without signing in. Eight example cameras share six synthetic scenes. The demo has no audio.
 4. Sign in with your TP-Link ID. Verification can use email or the Tapo app. **Stay signed in** saves a session encrypted with an Android Keystore key. The password and verification code are never saved.
@@ -42,9 +45,10 @@ These [Android 16 host renders](../test-results/Hasil-uji.md#android-builds) sho
 
 ## Panduan ringkas
 
-Buka **WinTapo-Mobile-v0.4.0-arm64.apk** di HP ARM64 mulai Android 9. WinTapo bisa dipasang berdampingan dengan Tapo. Pilih **Indonesia** lalu **Coba demo offline** atau masuk dengan akun TP-Link.
+Buka **WinTapo-Mobile-v0.5.0-arm64.apk** di HP ARM64 mulai Android 9. WinTapo bisa dipasang berdampingan dengan Tapo. Pilih **Indonesia** lalu **Coba demo offline** atau masuk dengan akun TP-Link.
 
 - Tampilan awal memuat hingga enam kamera SD tanpa suara. Tombol grid memilih 1, 2, 4, atau 6 kamera sesuai kemampuan HP. Pilih lebih sedikit kamera untuk menghemat kuota.
+- Nama, model dan resolusi tampil di bawah gambar. Renggangkan atau rapatkan dua jari untuk mengatur zoom, lalu geser dengan satu jari. Ketuk persentase di pemutar untuk kembali ke 100%.
 - Ketuk gambar untuk membuka pemutar, atau ketuk nama kamera untuk melihat versi perangkat keras. Tombol kembali membawa kamu ke halaman kamera yang dipilih.
 - Ketuk video untuk melihat kontrol. **Dengar** menyalakan suara kamera. **Foto** menyimpan PNG dan **Rekam** menyimpan MP4 tanpa suara.
 - Android 10 ke atas memakai **Download/WinTapo**. Android 9 memakai folder unduhan milik aplikasi. Salin file penting sebelum menghapus aplikasi.

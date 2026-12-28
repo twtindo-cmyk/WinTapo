@@ -1,27 +1,25 @@
-## WinTapo v0.4.0 for Windows x64
+## WinTapo v0.5.0 for Windows x64
 
-[Download WinTapo-v0.4.0-Windows-x64-Portable.zip](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.4.0/WinTapo-v0.4.0-Windows-x64-Portable.zip) · [SHA256SUMS.txt](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.4.0/SHA256SUMS.txt)
+**Local review build** · `WinTapo-v0.5.0-Windows-x64-Portable.zip`
 
-Extract the entire ZIP and run `WinTapo.exe`. Keep the `assets` and `licenses` folders with the offline guide. The executable is unsigned. Compare `Get-FileHash .\WinTapo-v0.4.0-Windows-x64-Portable.zip` with the checksum above.
+Compare the archive with the matching `SHA256SUMS.txt`, extract the whole ZIP and open `WinTapo.exe`. Keep the assets and licences beside the offline guide. The Windows executable is unsigned.
 
-**Added**
+### See the whole frame
 
-- Camera details now read **Model C500 - Hardware version 1.0** in English and **Model C500 - Versi perangkat keras 1.0** in Indonesian. The sidebar, tiles, Manage and player use the same information. Hover over a shortened label to read the full text.
-- Search accepts the displayed hardware revision, including when a dedicated version field supersedes a suffix in the camera model.
+The grid sizes each preview from the camera’s decoded frame dimensions. This removes the extra black strips at the sides of 2 × 2 previews. At 100% you can see the full field of view at its original aspect ratio.
 
-**Changed**
+- The sidebar shows the camera name, model and hardware revision when supplied.
+- The grid places the name, status dot and received resolution below the picture. Hover for camera details, frame rate when available, zoom and capture controls. A recording timer remains visible while recording.
+- Paused, offline and interrupted streams still show their status. Long numbered names keep their final digits when shortened.
 
-- Google Sans Flex Regular and SemiBold are bundled with the viewer and the offline guide. No font download is needed at startup. The ZIP includes the font licence.
-- Each tile places the name and camera details on separate lines. Small tiles can show **HW**. The first six demo tiles now use six different sample scenes.
-- A dedicated hardware field takes priority. Recognisable suffixes such as `C100 5.0` provide a fallback. Missing versions stay hidden. The original model string is preserved for streaming.
+### Inspect a detail
 
-**Graphics reliability**
+Double-click the point you want to inspect in a preview or the single-camera player. The view jumps to 200%. Drag to pan and use **− / +** for 10 percentage point steps between 100% and 400%. Double-click again or click the percentage to reset.
 
-- WinTapo now finishes pending GPU work before retiring a group of video textures, sets shader samplers once and clears camera texture bindings after drawing.
-- One early stress run stopped in the Intel OpenGL module `ig9icd64.dll`. A similar event existed on v0.3.0. Repeat tests completed, but the cause remains unconfirmed. Please include your GPU, driver version, grid size and last action if you see a similar crash.
+Each tile has its own view. Drag a camera name to swap positions even while zoomed. Click the name to open the player immediately, or single-click the picture and wait for the double-click interval. **Ctrl+click** still selects multiple cameras.
 
-**Bahasa Indonesia** · Angka seperti 1.0 dan 5.0 kini diberi keterangan versi perangkat keras. Arahkan kursor ke teks singkat untuk melihat detailnya. Google Sans Flex tersedia secara offline. Pelepasan tekstur video saat mengganti tampilan juga diperbarui.
+Digital zoom does not drive the camera’s motor. Screenshots and MP4 recordings retain the original frame. Use **Try the offline demo** to explore the controls without signing in.
 
-WinTapo is an independent viewer using an unofficial Tapo cloud interface. Features depend on your camera and account permissions.
+**Bahasa Indonesia** · Daftar kiri tetap menampilkan model dan versi perangkat keras. Di grid, arahkan kursor ke kartu untuk melihat detail. Klik dua kali pada video untuk memperbesar ke 200% atau kembali ke 100%. Seret gambar untuk menggeser tampilan dan seret nama untuk menukar posisi. Tombol **− / +** mengubah skala 10 poin per klik. Foto dan rekaman tetap memuat seluruh gambar.
 
-[Guide](https://github.com/twtindo-cmyk/WinTapo/blob/v0.4.0/UserGuide.html) · [Verification](https://github.com/twtindo-cmyk/WinTapo/blob/v0.4.0/test-results/Hasil-uji.md) · [All versions](https://github.com/twtindo-cmyk/WinTapo/blob/main/CHANGELOG.md) · [Mobile release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.4.0) · [TV release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.4.0)
+[Guide](../UserGuide.html) · [Verification and graphics notes](../test-results/Hasil-uji.md) · [Changelog](../CHANGELOG.md#windows-v050)

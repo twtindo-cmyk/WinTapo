@@ -1,25 +1,20 @@
-## WinTapo TV v0.4.0 for Android TV
+## WinTapo TV v0.5.0 for Android TV
 
-[Download WinTapo-TV-v0.4.0-arm.apk](https://github.com/twtindo-cmyk/WinTapo/releases/download/tv-v0.4.0/WinTapo-TV-v0.4.0-arm.apk) · [SHA256SUMS.txt](https://github.com/twtindo-cmyk/WinTapo/releases/download/tv-v0.4.0/SHA256SUMS.txt)
+**Local preview** · `WinTapo-TV-v0.5.0-arm.apk` · Android TV or Google TV 7+ on ARMv7 or ARM64
 
-**Preview for Android TV or Google TV 7+ on ARMv7 or ARM64.** Check the APK against the linked checksum. The TV launcher, `io.wintapo.tv` package and signing identity are unchanged.
+Compare the APK with the matching `SHA256SUMS.txt`. Transfer the TV APK from a phone or USB drive and open it on the TV. The package `io.wintapo.tv` uses version code 5 and the same signing certificate as v0.4.0.
 
-**Changed**
+### Zoom with a standard remote
 
-- Camera cards separate the name, model, hardware version and status. Shared cameras keep their own indicator. Missing revisions are omitted.
-- Google Sans Flex is bundled for the catalogue, sign-in, settings, playback controls and TV banner. The interface uses the same dark mint colours as Windows and the phone.
-- Settings and the sign-out confirmation now use matching controls with a visible focus ring for the remote. Manual refresh and language selection stay available.
-- The catalogue stays idle until you select a camera. TV retains **one SD stream** for low-memory devices. The phone’s multi-camera grid and preview workers are excluded from the TV interface.
+1. Press **OK** to show the playback controls. Select **Zoom** to start at 200%.
+2. Press the arrows to pan. While zoom mode is active they stay on the current camera.
+3. Press **OK** to adjust magnification. **Left / Right** change the scale by 10 percentage points between 100% and 400%. Press **OK** again to pan.
+4. Press **Back** once for the full frame. Press **Back** again to leave the player.
 
-**Fixed**
+The on-screen hint shows the scale and the current button assignments. Changing streams resets the view. The player fits the video to the camera’s aspect ratio. Zoom changes only the display, so screenshots and recordings keep the original framing.
 
-- The player measures the status badge independently so a short camera name cannot cut off the recording timer or live status.
-- Capture names include milliseconds. On older TVs a duplicate name gets a suffix. An unsuccessful write removes the incomplete file or pending download.
+The catalogue stays idle until you choose a camera. TV plays one silent SD feed at a time. Screenshots need Android 8 or later. On Android 7–9 copy captures out of the app’s Downloads folder before uninstalling. Playback and controls still need testing on a physical TV.
 
-**Preview limits** · Screenshots require Android 8+. On Android 7–9, copy files out of the app’s Downloads folder before uninstalling. Android 10 and later use `Download/WinTapo`. Video-only playback and silent MP4 recording remain unchanged. Physical TV testing is pending.
+**Bahasa Indonesia** · Tekan **OK**, pilih **Zoom** untuk masuk ke 200%, lalu geser gambar dengan tombol arah. Tekan **OK** untuk mengatur skala lewat kiri dan kanan. Tekan **Kembali** sekali untuk kembali ke 100%, lalu sekali lagi untuk keluar dari pemutar.
 
-**Bahasa Indonesia** · Kartu kamera kini membedakan nama, model, versi perangkat keras, dan status. Font Google Sans Flex tersedia secara offline. TV tetap menjalankan satu video SD agar ringan. Pilih kamera dengan tombol arah dan OK pada remote.
-
-WinTapo is an independent viewer using an unofficial Tapo cloud interface. Features depend on your camera and account permissions.
-
-[Guide](https://github.com/twtindo-cmyk/WinTapo/blob/tv-v0.4.0/tv/README.md) · [Verification](https://github.com/twtindo-cmyk/WinTapo/blob/tv-v0.4.0/test-results/Hasil-uji.md) · [All versions](https://github.com/twtindo-cmyk/WinTapo/blob/main/CHANGELOG.md) · [Windows release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/v0.4.0) · [Mobile release](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.4.0)
+[TV guide](README.md) · [Verification](../test-results/Hasil-uji.md#android-builds) · [Changelog](../CHANGELOG.md#tv-v050)

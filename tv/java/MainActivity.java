@@ -63,6 +63,10 @@ public class MainActivity extends Activity {
     protected JSONArray cameras=new JSONArray();
     private VideoSink sink;
     protected SurfaceView video;
+    protected final VideoZoom zoom=new VideoZoom();
+    private boolean remoteZoom,adjustZoom;
+    private TextView zoomHint;
+    private final Runnable hideZoomHint=()->{if(zoomHint!=null) zoomHint.setVisibility(View.GONE);};
     protected LinearLayout badgeStack,osdBar;
     protected TextView statusBadge,titleBadge,stateCard,pauseBtn,recordBtn,prevBtn,nextBtn;
     private String lastEmail="",currentTitle="";
@@ -70,7 +74,16 @@ public class MainActivity extends Activity {
     protected int dp(int v) { return Math.round(getResources().getDisplayMetrics().density*v); }
     protected boolean phone() { return false; }
     protected void display(View root,boolean detail) { setContentView(root); }
-    protected void onPicture(int width,int height) {}
+    protected void onPicture(int width,int height) {
+        if(video==null || width<=0 || height<=0) return;
+        View parent=(View)video.getParent();
+        if(parent.getWidth()==0 || parent.getHeight()==0) return;
+        double scale=Math.min((double)parent.getWidth()/width,(double)parent.getHeight()/height);
+        FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)video.getLayoutParams();
+        lp.width=(int)Math.round(width*scale);
+        lp.height=(int)Math.round(height*scale);
+        video.setLayoutParams(lp);
+    }
     protected void onSound(byte[] data,boolean mulaw) {}
     protected void stopSound() {}
     protected void listenToCamera(boolean on) { listen(on && playingReady?ticket:0); }
@@ -442,7 +455,7 @@ public class MainActivity extends Activity {
             add(body,text(t("Captures are in the app’s Download/WinTapo folder. Copy them elsewhere before uninstalling.",
                 "Hasil tangkapan ada di folder Download/WinTapo milik aplikasi. Salin dulu sebelum menghapus aplikasi."),14,MUTED),-1,-2,0);
         }
-        add(body,text("WinTapo 0.4.0  ·  ganTech",13,MUTED),-1,-2,0);
+        add(body,text("WinTapo 0.5.0  ·  ganTech",13,MUTED),-1,-2,0);
         action(d,t("Done","Selesai"),true,()->{});
         d.show();
     }
@@ -573,6 +586,10 @@ public class MainActivity extends Activity {
         frame.setBackgroundColor(Color.BLACK);
         video=new SurfaceView(this);
         frame.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+        // Transform only the display surface. PixelCopy and the recorder
+        // continue to use the unmodified source, as on the desktop.
+        video.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(v==video) applyZoom();});
+        frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(video!=null && video.getParent()==v) applyZoom();});
 
         // Top-right stacked pills keep the camera's top-left date/time OSD unobstructed.
         badgeStack=box(false);
@@ -626,7 +643,15 @@ public class MainActivity extends Activity {
     }
 
     protected void addControls(FrameLayout frame,TextView shotBtn,TextView backBtn) {
-        for(TextView btn:new TextView[]{prevBtn,pauseBtn,shotBtn,recordBtn,nextBtn,backBtn}) {
+        TextView zoomBtn=pillButton("Zoom",false,v->enterZoom());
+        for(TextView btn:new TextView[]{prevBtn,pauseBtn,shotBtn,recordBtn,zoomBtn,nextBtn,backBtn}) {
+            btn.setMinWidth(dp(68));
+            btn.setPadding(dp(12),dp(8),dp(12),dp(8));
+            btn.setMaxLines(1);
+            if(getResources().getConfiguration().screenWidthDp<800) {
+                btn.setTextSize(13);
+                btn.setPadding(dp(8),dp(8),dp(8),dp(8));
+            }
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
             lp.setMargins(dp(4),0,dp(4),0);
             osdBar.addView(btn,lp);
@@ -634,6 +659,86 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams op=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         op.bottomMargin=dp(24);
         frame.addView(osdBar,op);
+        zoomHint=text("",15,FG);
+        zoomHint.setGravity(Gravity.CENTER);
+        zoomHint.setTypeface(strong);
+        zoomHint.setPadding(dp(18),dp(12),dp(18),dp(12));
+        zoomHint.setBackground(pillBg(0xee142722,24,MINT,1));
+        zoomHint.setVisibility(View.GONE);
+        FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        hp.setMargins(dp(18),0,dp(18),dp(24));
+        frame.addView(zoomHint,hp);
+    }
+
+    protected void applyZoom() {
+        if(video==null || !(video.getParent() instanceof View)) return;
+        View parent=(View)video.getParent();
+        zoom.size(video.getWidth(),video.getHeight(),parent.getWidth(),parent.getHeight());
+        video.setScaleX(zoom.scale());
+        video.setScaleY(zoom.scale());
+        video.setTranslationX(zoom.x());
+        video.setTranslationY(zoom.y());
+    }
+    private void enterZoom() {
+        if(!playingReady || video==null || paused) {
+            Toast.makeText(this,t("Wait for live video first.","Tunggu video tampil dulu."),Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ui.removeCallbacks(hideOsd);
+        osdVisible=false;
+        osdBar.setVisibility(View.GONE);
+        remoteZoom=true;
+        adjustZoom=false;
+        View parent=(View)video.getParent();
+        zoom.set(2f,parent.getWidth()*.5f,parent.getHeight()*.5f);
+        updateRemoteZoom();
+    }
+    private void updateRemoteZoom() {
+        applyZoom();
+        ui.removeCallbacks(hideZoomHint);
+        String help=adjustZoom?
+            t("Left / right  ±10%    ·    OK  Pan    ·    Back  Reset",
+              "Kiri / kanan  ±10%    ·    OK  Geser    ·    Kembali  Reset"):
+            t("Arrows  Pan    ·    OK  Zoom    ·    Back  Reset",
+              "Panah  Geser    ·    OK  Zoom    ·    Kembali  Reset");
+        zoomHint.setText(zoom.percent()+"%    ·    "+help);
+        zoomHint.setVisibility(View.VISIBLE);
+        if(!adjustZoom) ui.postDelayed(hideZoomHint,4000);
+    }
+    private void resetZoom() {
+        remoteZoom=adjustZoom=false;
+        ui.removeCallbacks(hideZoomHint);
+        if(zoomHint!=null) zoomHint.setVisibility(View.GONE);
+        zoom.reset();
+        applyZoom();
+    }
+    // Consume both halves of each remote key while zoom is active, before
+    // a previously focused transport control can act on the same event.
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if(remoteZoom && screen==VIDEO && video!=null) {
+            int key=event.getKeyCode();
+            boolean back=key==KeyEvent.KEYCODE_BACK;
+            boolean ok=key==KeyEvent.KEYCODE_DPAD_CENTER || key==KeyEvent.KEYCODE_ENTER;
+            int dx=key==KeyEvent.KEYCODE_DPAD_LEFT?-1:key==KeyEvent.KEYCODE_DPAD_RIGHT?1:0;
+            int dy=key==KeyEvent.KEYCODE_DPAD_UP?-1:key==KeyEvent.KEYCODE_DPAD_DOWN?1:0;
+            int delta=key==KeyEvent.KEYCODE_ZOOM_IN?1:key==KeyEvent.KEYCODE_ZOOM_OUT?-1:0;
+            if(back || ok || dx!=0 || dy!=0 || delta!=0) {
+                if(back) {
+                    if(event.getAction()==KeyEvent.ACTION_UP && !event.isCanceled()) resetZoom();
+                } else if(event.getAction()==KeyEvent.ACTION_DOWN) {
+                    if(ok) {
+                        if(event.getRepeatCount()!=0) return true;
+                        adjustZoom=!adjustZoom;
+                        if(!adjustZoom && !zoom.active()) { resetZoom(); return true; }
+                    } else if(delta!=0) zoom.step(delta);
+                    else if(adjustZoom) zoom.step(dx!=0?dx:-dy);
+                    else zoom.pan(-dx*video.getWidth()*.09f,-dy*video.getHeight()*.09f);
+                    updateRemoteZoom();
+                }
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     protected void tapVideo() {
@@ -820,6 +925,7 @@ public class MainActivity extends Activity {
     }
 
     private void cancel() {
+        resetZoom();
         ui.removeCallbacks(recTick);
         ui.removeCallbacks(hideOsd);
         playingReady=false;
@@ -833,6 +939,7 @@ public class MainActivity extends Activity {
         finalizeRecording();
         cancel();
         video=null;
+        zoomHint=null;
         osdBar=badgeStack=null;
         statusBadge=titleBadge=stateCard=pauseBtn=recordBtn=prevBtn=nextBtn=null;
     }
@@ -957,6 +1064,7 @@ public class MainActivity extends Activity {
         return super.onKeyDown(k,e);
     }
     protected void backToParent() {
+        if(remoteZoom) { resetZoom(); return; }
         Screen parent=screen.parent(offlineDemo,phone());
         if(screen==VIDEO) stopVideo();
         if(parent==FORM) form(false,"");

@@ -20,6 +20,8 @@ pub struct GpuVideo {
 struct GlObjects {
     program: glow::Program,
     vao: glow::VertexArray,
+    view: glow::UniformLocation,
+    shape: glow::UniformLocation,
     tex: [glow::Texture; 3],
     size: (usize, usize),
 }
@@ -52,7 +54,7 @@ impl GpuVideo {
     }
 
     /// Paint the current frame into `rect` (letterboxed by the caller's sizing).
-    pub fn paint(&self, ui: &egui::Ui, rect: egui::Rect) {
+    pub fn paint(&self, ui: &egui::Ui, rect: egui::Rect, view: egui::Rect, top_radius: f32) {
         let frame = self.frame.clone();
         let gl_state = self.gl.clone();
         let released = self.released.clone();
@@ -73,7 +75,7 @@ impl GpuVideo {
             let objs = guard.as_mut().unwrap();
             let next = frame.lock().unwrap().take();
             unsafe {
-                objs.draw(gl, next.as_deref(), &info);
+                objs.draw(gl, next.as_deref(), &info, view, top_radius);
             }
         });
         ui.painter().add(egui::PaintCallback {
@@ -85,16 +87,21 @@ impl GpuVideo {
 
 const VERT: &str = r#"#version 330 core
 out vec2 uv;
+out vec2 screen_uv;
+uniform vec3 camera_view;
 void main() {
     // Fullscreen triangle from the vertex id; flip V so texture row 0 is at the top.
     vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
-    uv = vec2(p.x, 1.0 - p.y);
+    screen_uv = vec2(p.x, 1.0 - p.y);
+    uv = camera_view.xy + screen_uv * camera_view.z;
     gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }
 "#;
 
 const FRAG: &str = r#"#version 330 core
 in vec2 uv;
+in vec2 screen_uv;
+uniform vec3 card_shape;
 out vec4 color;
 uniform sampler2D texY;
 uniform sampler2D texU;
@@ -107,7 +114,15 @@ void main() {
     float r = y + 1.402 * v;
     float g = y - 0.344 * u - 0.714 * v;
     float b = y + 1.772 * u;
-    color = vec4(r, g, b, 1.0);
+    // Clip the two outer corners of the preview to the card. Work in
+    // screen pixels so the corners stay put when a camera is magnified.
+    vec2 edge = vec2(min(screen_uv.x, 1.0 - screen_uv.x), screen_uv.y) * card_shape.xy;
+    float coverage = 1.0;
+    if (max(edge.x, edge.y) < card_shape.z) {
+        coverage = 1.0 - smoothstep(card_shape.z - 0.5, card_shape.z + 0.5,
+                                     length(vec2(card_shape.z) - edge));
+    }
+    color = vec4(r, g, b, 1.0) * coverage;
 }
 "#;
 
@@ -132,6 +147,8 @@ impl GlObjects {
                 gl.delete_program(program);
                 return None;
             }
+            let view = gl.get_uniform_location(program, "camera_view")?;
+            let shape = gl.get_uniform_location(program, "card_shape")?;
             let vao = gl.create_vertex_array().ok()?;
             let tex = [make_tex(gl)?, make_tex(gl)?, make_tex(gl)?];
             gl.use_program(Some(program));
@@ -144,6 +161,8 @@ impl GlObjects {
             Some(GlObjects {
                 program,
                 vao,
+                view,
+                shape,
                 tex,
                 size: (0, 0),
             })
@@ -155,6 +174,8 @@ impl GlObjects {
         gl: &glow::Context,
         frame: Option<&YuvFrame>,
         info: &egui::PaintCallbackInfo,
+        view: egui::Rect,
+        top_radius: f32,
     ) {
         if self.size == (0, 0) && frame.is_none() {
             return;
@@ -163,6 +184,13 @@ impl GlObjects {
         gl.viewport(vp.left_px, vp.from_bottom_px, vp.width_px, vp.height_px);
         gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1); // R8 rows aren't 4-byte aligned
         gl.use_program(Some(self.program));
+        gl.uniform_3_f32(Some(&self.view), view.left(), view.top(), view.width());
+        gl.uniform_3_f32(
+            Some(&self.shape),
+            vp.width_px as f32,
+            vp.height_px as f32,
+            (top_radius * info.pixels_per_point).min(vp.width_px.min(vp.height_px) as f32 * 0.5),
+        );
         for (unit, tex) in self.tex.iter().enumerate() {
             gl.active_texture(glow::TEXTURE0 + unit as u32);
             gl.bind_texture(glow::TEXTURE_2D, Some(*tex));

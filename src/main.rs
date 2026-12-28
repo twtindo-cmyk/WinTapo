@@ -16,6 +16,7 @@ mod testkit;
 mod vault;
 mod video_gl;
 mod visibility;
+mod zoom;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
@@ -61,6 +62,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .with_title(lang.window(test))
             .with_inner_size(if small { [920., 580.] } else { [1170., 630.] })
             .with_min_inner_size([920., 580.])
+            // Automated input uses the requested viewport throughout a run.
+            // A window snap between a screenshot and a click moves its target.
+            .with_resizable(!test)
             .with_icon(std::sync::Arc::new(icon))
             .with_active(!test),
         centered: true,

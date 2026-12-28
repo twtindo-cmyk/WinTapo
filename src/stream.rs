@@ -223,8 +223,8 @@ impl Job {
             .as_ref()
             .map(Mp4Recorder::elapsed)
     }
-    pub fn paint(&self, ui: &egui::Ui, rect: egui::Rect) {
-        self.feed.video.paint(ui, rect)
+    pub fn paint(&self, ui: &egui::Ui, rect: egui::Rect, zoom: crate::zoom::Zoom, top_radius: f32) {
+        self.feed.video.paint(ui, rect, zoom.texture(), top_radius)
     }
     pub fn listen(&self, audible: bool) {
         self.feed.audio.store(audible, Ordering::Release)

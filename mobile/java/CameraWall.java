@@ -1,12 +1,12 @@
 package com.gantech.wintapo.mobile;
 
-import android.animation.ValueAnimator;
 import android.app.Dialog;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
@@ -22,6 +22,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import io.wintapo.tv.MainActivity;
 import io.wintapo.tv.PreviewStream;
+import io.wintapo.tv.VideoZoom;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -151,13 +152,14 @@ abstract class CameraWall extends MainActivity {
         final LinearLayout pager=box(true);
         final String note;
         TextView activity,pauseAll,layout;
-        boolean wide,compactActions;
+        boolean wide,compactActions,demoInHeader;
         int lastWidth,lastHeight,rail;
         int lastLive=-1;
         boolean lastPaused;
 
         Dashboard(String note) {
             super(CameraWall.this);
+            setMotionEventSplittingEnabled(false);
             this.note=note;
             viewport.setVerticalScrollBarEnabled(false);
             viewport.setOnScrollChangeListener((v,x,y,ox,oy)->refresh());
@@ -187,14 +189,17 @@ abstract class CameraWall extends MainActivity {
         void header(int width) {
             tools.removeAllViews();
             LinearLayout main=box(false);
-            main.setPadding(0,0,0,dp(8));
+            boolean tight=!wide && lastHeight<dp(650);
+            boolean roomy=!wide && lastHeight>=dp(740);
+            main.setPadding(0,0,0,dp(tight?4:roomy?15:8));
             tools.addView(main);
             LinearLayout top=box(true);
             TextView brand=logo();
             if(wide) brand.setTextSize(18);
             top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
             float scale=getResources().getConfiguration().fontScale;
-            if(!wide && offlineDemo && width>=dp(300)*scale) {
+            demoInHeader=!wide && offlineDemo && width>=dp(300)*scale;
+            if(demoInHeader) {
                 TextView demo=text("DEMO",12,0xffffe0a0);
                 demo.setTypeface(strong);
                 demo.setBackground(pillBg(0xff4c3b15,20,0,0));
@@ -205,7 +210,7 @@ abstract class CameraWall extends MainActivity {
             boolean stacked=wide || width<dp(288)*scale;
             compactActions=!stacked && width<dp(364)*scale;
             LinearLayout controls=box(!stacked);
-            controls.setPadding(0,dp(7),0,0);
+            controls.setPadding(0,dp(tight?4:roomy?12:7),0,0);
             LinearLayout titles=box(false);
             TextView heading=text(t("Overview","Pantauan"),wide || compactActions?23:26,FG);
             heading.setPadding(0,0,0,0);
@@ -261,7 +266,7 @@ abstract class CameraWall extends MainActivity {
             lastLive=live;
             lastPaused=state.pauseAll;
             String line=state.pauseAll?t("Paused","Dijeda"):live+" / "+board.tiles.length+t(" active"," aktif");
-            if(offlineDemo && wide) line="DEMO  ·  "+line;
+            if(offlineDemo && !demoInHeader) line="DEMO  ·  "+line;
             activity.setText(line);
             activity.setTextColor(state.pauseAll?WARN:live>0?MINT:MUTED);
             if(pauseAll==null) return;
@@ -308,7 +313,8 @@ abstract class CameraWall extends MainActivity {
             int y=wide?0:tools.getMeasuredHeight(),x=w-viewport.getMeasuredWidth();
             viewport.layout(x,y,w,y+viewport.getMeasuredHeight());
             int pagerY=h-pager.getMeasuredHeight();
-            if(!wide) pagerY=Math.min(pagerY,y+board.getMeasuredHeight()+dp(12));
+            // The root has already applied system bar / gesture insets.
+            // Keep navigation at this safe edge even on a short last page.
             pager.layout(0,pagerY,pager.getMeasuredWidth(),pagerY+pager.getMeasuredHeight());
             if(changed) post(this::refresh);
         }
@@ -320,10 +326,13 @@ abstract class CameraWall extends MainActivity {
 
     private final class Board extends ViewGroup {
         final Tile[] tiles;
-        int available,cols,tileWidth,tileHeight,gap;
+        int available,cols,tileWidth,tileHeight,gap,rowGap,topInset;
         boolean landscape;
         Board() {
             super(CameraWall.this);
+            // The first finger owns a pinch even when the second finger
+            // lands just beyond the edge of this small preview.
+            setMotionEventSplittingEnabled(false);
             tiles=new Tile[state.shown(cameras.length())];
             for(int index=0;index<tiles.length;index++) {
                 tiles[index]=new Tile(index,state.first+index);
@@ -333,32 +342,50 @@ abstract class CameraWall extends MainActivity {
         void stop() { for(Tile tile:tiles) tile.stop(); }
         @Override protected void onMeasure(int ws,int hs) {
             int width=MeasureSpec.getSize(ws);
-            gap=dp(landscape?8:10);
+            gap=dp(landscape || width<dp(312)?8:10);
             cols=WallState.columns(tiles.length,landscape,Math.round(width/getResources().getDisplayMetrics().density),
                 getResources().getConfiguration().fontScale);
             int rows=(tiles.length+cols-1)/cols;
             tileWidth=Math.max(1,(width-gap*(cols-1))/cols);
             int maxHeight=(available-gap*(rows-1))/Math.max(1,rows);
+            int picture=tileWidth*9/16;
+            int room=maxHeight-picture;
             int footer=dp(48);
             for(Tile tile:tiles) {
-                tile.measureDetails(tileWidth-dp(58),maxHeight);
+                tile.measureDetails(tileWidth,room);
                 tile.footer.measure(exact(tileWidth),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
                 footer=Math.max(footer,tile.footer.getMeasuredHeight());
             }
-            // If the page must scroll anyway, give enlarged text users the
-            // whole 16:9 picture instead of squeezing it into a short strip.
-            int picture=tileWidth*9/16;
-            if(maxHeight-footer>=dp(70)) picture=Math.min(picture,maxHeight-footer);
+            // Keep the complete 16:9 image. Use surplus height for legible
+            // captions and even gutters, not a spacer below the page buttons.
+            // Large type can scroll without reducing any touch target.
+            int gutters=available-(picture+footer)*rows;
+            rowGap=rows>1?Math.max(dp(4),Math.min(gap,gutters/(rows-1))):gap;
+            int spare=Math.max(0,gutters-rowGap*Math.max(0,rows-1));
+            topInset=0;
+            if(rows>0 && spare>0) {
+                int moreGap=rows>1?Math.min(dp(6),spare/(rows*3)):0;
+                rowGap+=moreGap;
+                spare-=moreGap*(rows-1);
+                int extra=Math.min(Math.max(0,dp(landscape?64:80)-footer),spare/rows);
+                footer+=extra;
+                spare-=extra*rows;
+                if(rows>=2) {
+                    int space=Math.min(dp(14),spare/(rows+1));
+                    rowGap+=space;
+                    topInset=Math.min(dp(26),(spare-space*(rows-1))/2);
+                }
+            }
             tileHeight=picture+footer;
             for(Tile tile:tiles) {
                 tile.picture.getLayoutParams().height=picture;
                 tile.measure(exact(tileWidth),exact(tileHeight));
             }
-            setMeasuredDimension(width,Math.max(0,tileHeight*rows+gap*(rows-1)));
+            setMeasuredDimension(width,Math.max(0,topInset+tileHeight*rows+rowGap*(rows-1)));
         }
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b) {
             for(int i=0;i<tiles.length;i++) {
-                int x=(i%cols)*(tileWidth+gap),y=(i/cols)*(tileHeight+gap);
+                int x=(i%cols)*(tileWidth+gap),y=topInset+(i/cols)*(tileHeight+rowGap);
                 tiles[i].layout(x,y,x+tileWidth,y+tileHeight);
             }
         }
@@ -371,8 +398,11 @@ abstract class CameraWall extends MainActivity {
         final FrameLayout picture=new FrameLayout(CameraWall.this);
         final TextureView texture=new TextureView(CameraWall.this);
         final LinearLayout footer=box(true);
-        final TextView badge,message,toggle,metadata;
-        final String fullLabel,modelLine,version,shortVersion,compactLabel;
+        final TextView label,message,toggle,metadata;
+        final String fullLabel,model;
+        final VideoZoom zoom=new VideoZoom();
+        final GradientDrawable indicator=new GradientDrawable();
+        final LinearLayout title=box(false);
         final Rect visible=new Rect();
         PreviewStream stream;
         boolean ready,scheduled,failed;
@@ -382,6 +412,7 @@ abstract class CameraWall extends MainActivity {
 
         Tile(int slot,int index) {
             super(CameraWall.this);
+            setMotionEventSplittingEnabled(false);
             this.slot=slot;
             this.index=index;
             camera=cameras.optJSONObject(index);
@@ -402,37 +433,27 @@ abstract class CameraWall extends MainActivity {
             message.setBackgroundColor(0xff13201d);
             message.setGravity(Gravity.CENTER);
             picture.addView(message,new FrameLayout.LayoutParams(-1,-1));
-            badge=text("",11,0xffeffbf5);
-            badge.setTypeface(strong);
-            badge.setPadding(dp(7),dp(3),dp(7),dp(3));
-            badge.setBackground(pillBg(0xda081210,16,0,0));
-            badge.setVisibility(GONE);
-            FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
-            bp.setMargins(0,dp(6),dp(6),0);
-            picture.addView(badge,bp);
             addView(picture,new LinearLayout.LayoutParams(-1,dp(92)));
             picture.setOnClickListener(v->open());
             picture.setOnLongClickListener(v->{ details(); return true; });
+            picture.setOnTouchListener(new ZoomTouch(picture,zoom,()->ready,this::fit));
 
-            LinearLayout title=box(false);
-            title.setPadding(dp(10),dp(6),0,dp(6));
-            TextView label=text(name,14,FG);
+            label=text(name,14,FG);
             label.setTypeface(strong);
             label.setPadding(0,0,0,0);
-            label.setSingleLine(true);
-            label.setEllipsize(TextUtils.TruncateAt.END);
+            label.setIncludeFontPadding(false);
+            label.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
             title.addView(label,new LinearLayout.LayoutParams(-1,-2));
-            String model=camera.optString("model_name",camera.optString("model","Tapo"));
-            String hw=camera.isNull("hardware_version")?"":camera.optString("hardware_version");
+            model=camera.optString("model_name",camera.optString("model","Tapo"));
             fullLabel=modelLabel(camera);
-            modelLine="Model "+model;
-            version=hw.isEmpty()?"":t("Hardware version ","Versi perangkat keras ")+hw;
-            shortVersion=hw.isEmpty()?"":t("Hardware ","Versi HW ")+hw;
-            compactLabel=hw.isEmpty()?modelLine:model+" · HW\u00a0"+hw;
-            metadata=text(fullLabel,12,MUTED);
-            metadata.setPadding(0,0,0,0);
-            metadata.setMaxLines(2);
-            metadata.setEllipsize(TextUtils.TruncateAt.END);
+            metadata=text(model,12,MUTED);
+            metadata.setPadding(0,dp(3),0,0);
+            metadata.setIncludeFontPadding(false);
+            metadata.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
+            indicator.setShape(GradientDrawable.OVAL);
+            indicator.setColor(offlineDemo?WARN:MINT);
+            indicator.setBounds(0,0,dp(6),dp(6));
+            metadata.setCompoundDrawablePadding(dp(5));
             title.addView(metadata,new LinearLayout.LayoutParams(-1,-2));
             title.setBackground(new RippleDrawable(ColorStateList.valueOf(0x3063dfb7),null,null));
             title.setContentDescription(t("Camera details, ","Detail kamera, ")+name+", "+modelLabel(camera));
@@ -448,23 +469,44 @@ abstract class CameraWall extends MainActivity {
             update();
         }
 
-        // Prefer a complete label. Keep the version and its meaning together
-        // when space is tight. Tapping the footer always shows the full text.
-        void measureDetails(int width,int height) {
-            int size=width<dp(96)?11:12;
-            if(size!=detailSize) {
-                detailSize=size;
-                metadata.setTextSize(size);
+        // Keep a numeric suffix visible even when sibling cameras share
+        // a long prefix. Two lines are available on a roomy portrait grid.
+        void measureDetails(int tileWidth,int room) {
+            int start=dp(tileWidth<dp(165)?8:10);
+            int width=Math.max(1,tileWidth-start-dp(48));
+            int size=width<dp(100)?11:12;
+            if(size!=detailSize) { detailSize=size; metadata.setTextSize(size); }
+            int pad=dp(room>=dp(60)?6:3);
+            title.setPadding(start,pad,0,pad);
+            boolean wrap=room>=label.getLineHeight()*2+metadata.getLineHeight()+dp(3)+pad*2;
+            int lines=wrap?2:1;
+            if(label.getMaxLines()!=lines) label.setMaxLines(lines);
+            android.text.TextPaint paint=label.getPaint();
+            CharSequence shown=name;
+            if(paint.measureText(name)>width) {
+                if(!wrap) shown=TextUtils.ellipsize(name,paint,width,TextUtils.TruncateAt.MIDDLE);
+                else {
+                    int end=paint.breakText(name,true,width,null);
+                    int split=name.lastIndexOf(' ',end);
+                    if(split<=0 || name.length()-split<=2) {
+                        int previous=split<=0?-1:name.lastIndexOf(' ',split-1);
+                        split=previous>0?previous:Math.max(1,end);
+                    }
+                    if(split<name.length() && Character.isLowSurrogate(name.charAt(split))) split--;
+                    String rest=name.substring(split).trim();
+                    shown=name.substring(0,split).trim()+"\n"+TextUtils.ellipsize(rest,paint,width,TextUtils.TruncateAt.MIDDLE);
+                }
             }
-            android.text.TextPaint paint=metadata.getPaint();
-            String detail=fullLabel;
-            if(!version.isEmpty() && paint.measureText(fullLabel)>width) {
-                String line=paint.measureText(version)<=width?version:shortVersion;
-                if(height>=dp(146) && paint.measureText(modelLine)<=width && paint.measureText(line)<=width)
-                    detail=modelLine+"\n"+line;
-                else detail=paint.measureText(compactLabel)<=width?compactLabel:compactLabel.replace(" · "," ");
+            if(!TextUtils.equals(label.getText(),shown)) label.setText(shown);
+            // At high font scales it is better to wrap the data than to
+            // discard either the model or the decoder's actual resolution.
+            String line=model;
+            if(ready) {
+                String height=frameHeight+"p";
+                line=model+" · "+height;
+                if(metadata.getPaint().measureText(line)+dp(11)>width) line=model+"\n"+height;
             }
-            if(!TextUtils.equals(metadata.getText(),detail)) metadata.setText(detail);
+            if(!TextUtils.equals(line,metadata.getText())) metadata.setText(line);
         }
 
         private void open() {
@@ -534,17 +576,15 @@ abstract class CameraWall extends MainActivity {
             setKeepScreenOn(true);
             update();
             dashboard.status();
-            if(ValueAnimator.areAnimatorsEnabled()) {
-                badge.setAlpha(0f);
-                badge.animate().alpha(1f).setDuration(160).start();
-            }
         }
         private void fit() {
             int w=texture.getWidth(),h=texture.getHeight();
             if(w<1 || h<1) return;
             int[] size=PlaybackMath.fit(w,h,frameWidth,frameHeight);
+            zoom.size(size[0],size[1],w,h);
             Matrix transform=new Matrix();
-            transform.setScale((float)size[0]/w,(float)size[1]/h,w/2f,h/2f);
+            transform.setScale(zoom.scale()*size[0]/w,zoom.scale()*size[1]/h,w/2f,h/2f);
+            transform.postTranslate(zoom.x(),zoom.y());
             texture.setTransform(transform);
         }
         private void interrupted(int reason) {
@@ -563,9 +603,7 @@ abstract class CameraWall extends MainActivity {
             if(stream!=null) { stream.cancel(); stream=null; }
             ready=false;
             setKeepScreenOn(false);
-            badge.animate().cancel();
-            badge.setAlpha(1f);
-            badge.setVisibility(GONE);
+            zoom.reset();
             message.setVisibility(VISIBLE);
             lastStatus="";
         }
@@ -581,12 +619,11 @@ abstract class CameraWall extends MainActivity {
             String key=status+state.pauseAll;
             if(lastStatus.equals(key)) return;
             lastStatus=key;
-            if(ready) {
-                badge.setText("●  "+status);
-                badge.setTextColor(offlineDemo?0xffffe0a0:0xffa6f5d8);
-            } else message.setText(status);
+            if(!ready) message.setText(status);
             message.setVisibility(ready?GONE:VISIBLE);
-            badge.setVisibility(ready?VISIBLE:GONE);
+            metadata.setCompoundDrawablesRelative(ready?indicator:null,null,null,null);
+            metadata.setText(ready?model+" · "+frameHeight+"p":model);
+            title.setContentDescription(t("Camera details, ","Detail kamera, ")+name+", "+fullLabel+", "+status);
             picture.setContentDescription(t("Open camera, ","Buka kamera, ")+name+", "+status);
             toggle.setVisibility(offline?GONE:VISIBLE);
             toggle.setEnabled(!state.pauseAll);

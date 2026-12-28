@@ -96,6 +96,9 @@ pub struct App {
     drag_over: Option<String>,
     drag_from_sidebar: bool,
     tile_last_pos: HashMap<String, Pos2>,
+    pub(crate) tile_zoom: HashMap<String, crate::zoom::Zoom>,
+    pub(crate) player_zoom: crate::zoom::Zoom,
+    pending_tile: Option<(String, Pos2, Instant)>,
     tile_anim: HashMap<String, (Pos2, Pos2, Instant)>,
     pub(crate) capture_dir: PathBuf,
 }
@@ -179,6 +182,9 @@ impl App {
             drag_over: None,
             drag_from_sidebar: false,
             tile_last_pos: Default::default(),
+            tile_zoom: Default::default(),
+            player_zoom: Default::default(),
+            pending_tile: None,
             tile_anim: Default::default(),
             capture_dir,
         };
@@ -227,6 +233,9 @@ impl App {
         }
     }
     fn apply_list(&mut self, mut cameras: Vec<Camera>) {
+        self.pending_tile = None;
+        self.tile_zoom
+            .retain(|id, _| cameras.iter().any(|cam| cam.id == *id));
         for cam in &mut cameras {
             if let Some(&ptz) = self.known_ptz.get(&cam.id) {
                 cam.ptz = ptz;
@@ -240,6 +249,7 @@ impl App {
         }
     }
     pub(crate) fn enter_demo(&mut self, n: usize) {
+        self.tile_zoom.clear();
         self.work = None;
         self.pending = None;
         self.clear_inputs();
@@ -542,6 +552,8 @@ impl App {
         self.talk = None;
     }
     fn reset_player(&mut self) {
+        self.pending_tile = None;
+        self.player_zoom = Default::default();
         self.stop_audio();
         self.panel = Panel::Controls;
         self.playing = None;
@@ -606,6 +618,8 @@ impl App {
         }
     }
     fn logout(&mut self, ctx: &Context) {
+        self.pending_tile = None;
+        self.tile_zoom.clear();
         self.pool.reset(self.gl.as_deref());
         if !self.demo && self.remembered {
             self.remembered = !vault::forget();
@@ -738,16 +752,19 @@ impl App {
         }
     }
     fn pause_toggle(&mut self) {
+        self.pending_tile = None;
         self.pause = !self.pause;
         self.stop_audio();
     }
     fn set_size(&mut self, size: usize) {
+        self.pending_tile = None;
         let first = self.catalog.page * self.size;
         self.size = size;
         self.catalog.page = first / size;
         self.catalog.apply_filter(size);
     }
     fn change_page(&mut self, next: bool) {
+        self.pending_tile = None;
         self.catalog.page = if next {
             (self.catalog.page + 1).min(self.catalog.pages(self.size) - 1)
         } else {

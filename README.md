@@ -4,7 +4,9 @@ Watch your **TP-Link Tapo cameras on Windows, an Android phone or Android TV**. 
 
 Sign in with your TP-Link ID at home or away. No home server or port forwarding is required. WinTapo is an independent project that uses an unofficial cloud interface. TP-Link does not maintain it.
 
-[What's new](#whats-new-in-v040) · [Full changelog](CHANGELOG.md) · [Bahasa Indonesia](#bahasa-indonesia) · [Test results](test-results/Hasil-uji.md)
+[What's new](#whats-new-in-v050) · [Full changelog](CHANGELOG.md) · [Bahasa Indonesia](#bahasa-indonesia) · [Test results](test-results/Hasil-uji.md)
+
+**v0.5.0 is available for local review.** The files in the table are the published v0.4.0 builds. For the new controls, use the local packages or [build from source](#build-and-test).
 
 ## Download v0.4.0
 
@@ -18,12 +20,14 @@ Compare your download with `SHA256SUMS.txt` from the same release. The Windows e
 
 ![WinTapo on Windows showing six camera tiles with generated demo footage](test-results/five-sd-en-GB.png)
 
-## What's new in v0.4.0
+## What's new in v0.5.0
 
-- **[Android phones](CHANGELOG.md#mobile-v040)** open a live grid after sign-in. Choose 1, 2, 4 or 6 cameras per page, pause a tile or tap a picture for the player. The phone edition now supports ARM64 devices from Android 9.
-- **[Windows](CHANGELOG.md#windows-v040)** labels hardware versions in the sidebar, grid, Manage and player. Search by revision or hover over a short label to see the full details.
-- **[Android TV](CHANGELOG.md#tv-v040)** gives camera names, hardware details and status their own space. TV still opens one SD stream at a time.
-- **All editions** include Google Sans Flex for offline use. A label such as **Model C500 - Hardware version 1.0** describes the camera hardware. Unknown versions are omitted.
+- **[Windows](CHANGELOG.md#windows-v050)** keeps camera models and hardware versions in the sidebar. Each preview follows the incoming aspect ratio. Hover over a card for details and controls. Double-click the video for 200% or to reset.
+- **[Android phones](CHANGELOG.md#mobile-v050)** show the model and received resolution below a clear, unobstructed preview. The page buttons stay near the bottom. Pinch any preview or the single-camera player to zoom.
+- **[Android TV](CHANGELOG.md#tv-v050)** adds a remote-friendly **Zoom** action. Use the arrows to pan, **OK** to change modes and **Back** to reset.
+- Digital zoom ranges from **100% to 400%**. It changes only the view on your screen. Camera direction, captured images and recorded video keep the original framing.
+
+[See a 2 × 2 Windows grid with one camera magnified and the controls visible on another](test-results/windows-zoom-id.png)
 
 ![Phone landscape layout with six decoded sample frames and the controls on the left](test-results/mobile-landscape.png)
 
@@ -40,6 +44,7 @@ The phone image is an [Android host render](test-results/Hasil-uji.md#android-bu
 | Audio | Listen and Talk | Listen in single view | Video only |
 | Pan/tilt and microSD playback | Supported cameras | — | — |
 | PNG screenshots and silent MP4 recordings | Desktop | Downloads² | Downloads² |
+| Digital zoom | Double-click, − / +, drag | Pinch and drag | Zoom, arrows, OK |
 | Controls | Mouse and keyboard | Touch | D-pad and OK |
 
 ¹ Phone preview capacity depends on the available H.264 decoders, memory, connection and camera availability. Reduce the grid size to use less data.
@@ -50,7 +55,7 @@ The phone image is an [Android host render](test-results/Hasil-uji.md#android-bu
 
 Try the offline demo to explore the controls without an account. For live video, pair your cameras in the official Tapo app first. Sign in to WinTapo with the same TP-Link ID. If prompted, verify through the Tapo app or email.
 
-**Windows.** Extract the ZIP and open `WinTapo.exe`. Choose a grid size or **Ctrl+click** camera names to make your own view. Drag a tile onto another to swap positions. Hover over a tile to pause it, take a screenshot or start recording. Open **Settings → Camera list → Refresh** after adding a camera.
+**Windows.** Extract the ZIP and open `WinTapo.exe`. Choose a grid size or **Ctrl+click** camera names to make your own view. Drag one camera name onto another to swap positions. Drag a magnified picture to pan. Click the percentage to reset zoom. Hover over a tile to pause it, take a screenshot or start recording. Open **Settings → Camera list → Refresh** after adding a camera.
 
 **[Android phone](mobile/README.md).** Install the ARM64 phone APK. The grid starts muted. Tap the layout button for a smaller page, a camera name for its details or a picture to watch. Use **Listen** for camera audio and **Back** to return to the grid.
 
@@ -61,7 +66,7 @@ Try the offline demo to explore the controls without an account. For live video,
 ![Single-camera view with playback controls, pan and tilt, privacy and LED switches](test-results/player-en-GB.png)
 
 - **Talk** pauses incoming audio while you speak. Wait for **Mic on · Stop** before speaking. Switching apps can leave your microphone active. Click **Stop** before stepping away.
-- **Resolution** shows the height of the video received. Hover over the badge to see both the requested quality and the decoded frame size. The same SD request can produce 360p on one camera and 720p on another.
+- **Resolution** shows the height of the video received. Hover over the resolution to see both the requested quality and the decoded frame size. The same SD request can produce 360p on one camera and 720p on another.
 - **Manage** lets you hide cameras on this PC without removing them from Tapo. **Settings → Remember paused cameras** keeps pauses across restarts.
 
 The ZIP includes the [bilingual user guide](UserGuide.html). Open it locally in a browser.
@@ -70,9 +75,9 @@ The ZIP includes the [bilingual user guide](UserGuide.html). Open it locally in 
 
 WinTapo membantu kamu memantau kamera Tapo dari laptop, HP Android, atau Android TV. Coba demo tanpa akun, atau masuk dengan TP-Link ID yang dipakai di aplikasi Tapo. Semua edisi mendukung bahasa Inggris dan Bahasa Indonesia.
 
-- **Windows** · Ekstrak ZIP, lalu buka `WinTapo.exe`. Tekan **Ctrl+L** untuk berganti bahasa. Klik **Bicara** sekali untuk menyambung dan klik lagi untuk berhenti. Setelah menambah kamera, pilih **Pengaturan → Daftar kamera → Perbarui**.
-- **[HP Android](mobile/README.md#panduan-ringkas)** · Pilih APK Mobile untuk HP ARM64 mulai Android 9. WinTapo bisa dipasang berdampingan dengan Tapo. Pantau hingga enam kamera sekaligus. Ketuk gambar untuk menonton atau ketuk nama kamera untuk melihat versi perangkat keras.
-- **[Android TV](tv/README.md)** · Pilih APK TV. Gunakan tombol arah dan **OK** pada remote untuk memilih kamera. Tekan **OK** lagi untuk melihat kontrol.
+- **Windows** · Ekstrak ZIP, lalu buka `WinTapo.exe`. Tekan **Ctrl+L** untuk berganti bahasa. Klik dua kali pada video untuk beralih antara 100% dan 200%. Tombol **−** dan **+** mengubah skala 10 poin per klik. Klik **Bicara** sekali untuk menyambung dan klik lagi untuk berhenti. Setelah menambah kamera, pilih **Pengaturan → Daftar kamera → Perbarui**.
+- **[HP Android](mobile/README.md#panduan-ringkas)** · Pilih APK Mobile untuk HP ARM64 mulai Android 9. WinTapo bisa dipasang berdampingan dengan Tapo. Pantau hingga enam kamera sekaligus. Model dan resolusi ada di bawah pratinjau. Ketuk nama untuk melihat versi perangkat keras. Gunakan dua jari untuk zoom di pratinjau maupun pemutar.
+- **[Android TV](tv/README.md)** · Pilih APK TV. Gunakan tombol arah dan **OK** pada remote untuk memilih kamera. Tekan **OK** lagi untuk melihat kontrol. Pilih **Zoom** lalu geser dengan tombol arah. **OK** mengubah fungsi tombol arah dan **Kembali** mengatur ulang tampilan.
 
 [Baca ringkasan perubahan setiap versi](CHANGELOG.md)
 

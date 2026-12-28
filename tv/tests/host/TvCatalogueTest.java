@@ -43,6 +43,84 @@ public class TvCatalogueTest {
             bitmap.compress(Bitmap.CompressFormat.PNG,100,out);
         } finally { bitmap.recycle(); }
     }
+    private static void remote(MainActivity tv,int key) {
+        assertTrue(tv.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,key)));
+        assertTrue(tv.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,key)));
+    }
+    @Test public void remoteZoomAndPan() throws Exception {
+        AssetManager assets=RuntimeEnvironment.getApplication().getAssets();
+        assets.getClass().getMethod("addAssetPath",String.class).invoke(assets,System.getProperty("wintapo.assets"));
+        try(ActivityController<MainActivity> run=Robolectric.buildActivity(MainActivity.class)) {
+            MainActivity tv=run.get();
+            tv.setTheme(android.R.style.Theme_Material_NoActionBar_Fullscreen);
+            run.setup();
+            View root=tv.findViewById(android.R.id.content);
+            for(int i=0;i<100 && label(root,"Try offline demo")==null;i++) {
+                Thread.sleep(30);
+                shadowOf(Looper.getMainLooper()).idle();
+            }
+            assertNotNull(label(root,"Try offline demo"));
+            // No TV decoder on this JVM. Use the real view hierarchy and
+            // remote key dispatch with a simulated first-frame notification.
+            tv.showVideo(true);
+            tv.playingReady=true;
+            tv.stateCard.setVisibility(View.GONE);
+            tv.badgeStack.setVisibility(View.GONE);
+            tv.showOsd(true,false);
+            tv.prevBtn.setVisibility(View.VISIBLE);
+            tv.nextBtn.setVisibility(View.VISIBLE);
+            render(root,"tv-controls");
+            TextView zoom=label(root,"Zoom");
+            assertNotNull(zoom);
+            assertTrue(zoom.isFocusable());
+            assertTrue(tv.osdBar.getWidth()<=root.getWidth());
+            for(int i=0;i<tv.osdBar.getChildCount();i++) {
+                TextView control=(TextView)tv.osdBar.getChildAt(i);
+                assertTrue(control.getText()+" is clipped",control.getRight()<=tv.osdBar.getWidth());
+                assertTrue(control.getText()+" is missing",control.getLineCount()==1 && control.getScrollX()==0);
+            }
+            assertTrue(zoom.performClick());
+            assertEquals(200,tv.zoom.percent());
+            assertEquals(2f,tv.video.getScaleX(),0.001f);
+            remote(tv,KeyEvent.KEYCODE_DPAD_RIGHT);
+            remote(tv,KeyEvent.KEYCODE_DPAD_DOWN);
+            assertTrue(tv.video.getTranslationX()<0 && tv.video.getTranslationY()<0);
+            assertEquals(0,tv.channel);
+            render(root,"tv-pan");
+            remote(tv,KeyEvent.KEYCODE_DPAD_CENTER);
+            remote(tv,KeyEvent.KEYCODE_DPAD_RIGHT);
+            assertEquals(210,tv.zoom.percent());
+            remote(tv,KeyEvent.KEYCODE_DPAD_LEFT);
+            assertEquals(200,tv.zoom.percent());
+            render(root,"tv-magnification");
+            remote(tv,KeyEvent.KEYCODE_DPAD_CENTER);
+            remote(tv,KeyEvent.KEYCODE_BACK);
+            assertEquals(100,tv.zoom.percent());
+            assertEquals(0f,tv.video.getTranslationX(),.001f);
+            assertEquals(0f,tv.video.getTranslationY(),.001f);
+            assertNotNull(tv.video);
+            // A 4:3 source on this 16:9 TV must keep all four edges at
+            // 100%. At 200% a held key must stop at the image boundary.
+            tv.onPicture(640,480);
+            tv.showOsd(true,false);
+            render(root,"tv-4x3");
+            assertEquals(720,tv.video.getWidth());
+            assertEquals(540,tv.video.getHeight());
+            assertEquals(120,tv.video.getLeft());
+            assertTrue(zoom.performClick());
+            for(int i=0;i<20;i++) remote(tv,KeyEvent.KEYCODE_DPAD_LEFT);
+            assertEquals(240f,tv.video.getTranslationX(),.01f);
+            remote(tv,KeyEvent.KEYCODE_DPAD_CENTER);
+            for(int i=0;i<30;i++) remote(tv,KeyEvent.KEYCODE_DPAD_RIGHT);
+            assertEquals(400,tv.zoom.percent());
+            remote(tv,KeyEvent.KEYCODE_BACK);
+            assertEquals(100,tv.zoom.percent());
+            assertEquals(0,tv.channel);
+            tv.onBackPressed();
+            assertNull(tv.video);
+            System.out.println("API "+Build.VERSION.SDK_INT+" zoom remote, pan, 10% steps, Back and exit passed");
+        }
+    }
     @Test public void labelsAndRemoteSettings() throws Exception {
         AssetManager assets=RuntimeEnvironment.getApplication().getAssets();
         assets.getClass().getMethod("addAssetPath",String.class).invoke(assets,System.getProperty("wintapo.assets"));
