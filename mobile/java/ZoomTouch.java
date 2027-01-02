@@ -55,7 +55,7 @@ final class ZoomTouch implements View.OnTouchListener {
         consumed=true;
         blockScroll(view,true);
         // Cancel Android's pending click and long-click. A two-finger gesture
-        // must never open a tile, toggle playback or summon the details sheet.
+        // must never open a tile, toggle playback or start a rearrangement.
         MotionEvent cancel=MotionEvent.obtain(event);
         cancel.setAction(MotionEvent.ACTION_CANCEL);
         view.onTouchEvent(cancel);
@@ -70,6 +70,8 @@ final class ZoomTouch implements View.OnTouchListener {
             firstY=prevY=event.getY();
             if(ready.getAsBoolean() && zoom.active()) blockScroll(view,true);
         }
+        if(action==MotionEvent.ACTION_MOVE && !consumed && event.getPointerCount()==1 &&
+            Math.hypot(event.getX()-firstX,event.getY()-firstY)>slop) view.cancelLongPress();
         if(action==MotionEvent.ACTION_POINTER_DOWN) {
             pan=false;
             consume(view,event);

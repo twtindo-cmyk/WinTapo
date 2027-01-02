@@ -1,10 +1,21 @@
-# WinTapo TV v0.5.0 · Local review
+# WinTapo TV v0.6.0 · Android TV preview
 
-[Published Android TV v0.4.0 APK](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.4.0) · [Windows Portable edition](../README.md) · [Android phones](../mobile/README.md) · [Changelog](../CHANGELOG.md#tv-v050)
+[Download the TV APK](https://github.com/twtindo-cmyk/WinTapo/releases/download/tv-v0.6.0/WinTapo-TV-v0.6.0-arm.apk) · [Release notes and checksum](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.6.0) · [Windows Portable edition](../README.md) · [Android phones](../mobile/README.md) · [Changelog](../CHANGELOG.md#tv-v060)
 
 WinTapo TV is an independent, lightweight Tapo viewer designed for TV remotes and low-memory Android TVs (1 GB RAM target). Physical TV testing is still pending. The APK supports ARMv7 and ARM64 with Android 7.0 or later.
 
-## Remote controls in v0.5.0
+## Moving to the new TV app
+
+![White WinTapo TV banner with the new lens](../test-results/tv-banner.png)
+
+The package is now **`com.gantech.wintapo.tv`**, aligned with the phone edition. Android treats this as a [separate installation](https://developer.android.com/google/play/app-updates) from `io.wintapo.tv`. The new app keeps the TV signing certificate and uses version code 6. The Java name of the shared player can still appear as `io.wintapo.tv.MainActivity` in diagnostics.
+
+1. Install the v0.6.0 TV APK. The previous app can stay installed while you check the new one.
+2. Choose the new white banner, sign in again and confirm playback. The old session and preferences stay in the old app.
+3. On Android TV 7–9, copy important captures from the old app’s `Android/data/io.wintapo.tv/files/Download/WinTapo` folder before removing it. Android [deletes app-specific files on uninstall](https://developer.android.com/training/data-storage/app-specific). Android 10 and later use shared Downloads.
+4. Once your files and playback are confirmed, you can remove the old version.
+
+## Remote controls
 
 Press **OK** while watching, choose **Zoom** and confirm to start at 200%. Use the D-pad to pan within the picture. Press **OK** for 10 percentage point steps with **Left / Right** between 100% and 400%. Press **OK** again to pan. **Back** resets the view before returning to normal playback. While zoom mode is active the arrows stay with the current camera. Zoom is local to the screen and keeps the full image in captures.
 
@@ -17,11 +28,11 @@ Press **OK** while watching, choose **Zoom** and confirm to start at 200%. Use t
 - The status badge has its own width. Capture names distinguish rapid saves. Incomplete downloads are cleaned up after a failed write.
 - The TV catalogue uses no video decoder until you select a camera. TV keeps one SD feed for the 1 GB memory target. For a live multi-camera grid, use the [phone](../mobile/README.md) or [Windows](../README.md) edition.
 
-The image is a host render with synthetic camera entries. The package stays `io.wintapo.tv` and uses the same signing certificate as v0.4.0.
+The image is a host render with synthetic camera entries.
 
 ## Install and check playback
 
-1. Compare `Get-FileHash .\WinTapo-TV-v0.5.0-arm.apk` with the entry in `SHA256SUMS.txt` from the same local build.
+1. Compare `Get-FileHash .\WinTapo-TV-v0.6.0-arm.apk` with the entry in `SHA256SUMS.txt` from the same release.
 2. Copy the APK to a USB drive and open it with a file manager on your TV. Enable unknown-source install temporarily for that file manager only, then turn it off again.
 3. Open **WinTapo TV**, select **Try offline demo** first, and test **OK** to open the remote OSD, **Screenshot**, **Record/Stop** and **Pause/Resume**.
 4. Sign in with your TP-Link ID (email or Tapo app 2FA). **Stay signed in** stores an encrypted session in Android Keystore locally on the TV.
@@ -30,7 +41,9 @@ The image is a host render with synthetic camera entries. The package stays `io.
 
 ## Panduan Bahasa Indonesia
 
-Kirim **`WinTapo-TV-v0.5.0-arm.apk`** dari HP ke TV atau salin lewat flashdisk. Buka berkasnya dari pengelola file TV. Aktifkan izin pemasangan hanya untuk aplikasi pengelola file itu lalu matikan kembali setelah selesai.
+Versi TV v0.6.0 memakai package baru, `com.gantech.wintapo.tv`. Versi ini terpasang berdampingan dengan yang lama. Pilih banner putih, masuk lagi dan cek video. Salin rekaman penting dari folder khusus aplikasi lama sebelum menghapusnya, terutama di Android TV 7–9.
+
+Kirim **`WinTapo-TV-v0.6.0-arm.apk`** dari HP ke TV atau salin lewat flashdisk. Buka berkasnya dari pengelola file TV. Aktifkan izin pemasangan hanya untuk aplikasi pengelola file itu lalu matikan kembali setelah selesai.
 
 Nama, model, versi perangkat keras, dan status kini tampil di kartu kamera. Buka **WinTapo TV**, pilih **Bahasa Indonesia**, lalu coba **Coba demo offline**. Saat menonton, tekan **OK** di remote untuk memunculkan menu bawah (**Sebelumnya**, **Jeda/Lanjut**, **Tangkapan**, **Rekam/Stop**, **Zoom**, **Lanjut**, **Kembali**). Pilih **Zoom** untuk memperbesar ke 200%. Tombol arah menggeser gambar. Tekan **OK** untuk mengubah skala dengan tombol kiri dan kanan, lalu **Kembali** untuk mengatur ulang. Buka **Setelan** untuk menyegarkan daftar kamera secara manual, berganti bahasa, atau keluar. Tangkapan layar PNG membutuhkan Android 8 atau lebih baru. PNG dan rekaman MP4 tanpa suara tersimpan di **Download/WinTapo** pada Android 10 ke atas atau di folder unduhan aplikasi pada versi sebelumnya. Aplikasi tetap hanya meminta izin **INTERNET**, satu video SD aktif dalam satu waktu, tanpa suara/PTZ/grid multi-kamera agar ringan di TV RAM 1 GB.
 

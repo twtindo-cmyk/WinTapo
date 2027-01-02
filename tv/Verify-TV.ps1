@@ -25,8 +25,8 @@ function Test-Arm64PageAlignment([byte[]]$elf) {
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $apk = if ($Mobile) { (Resolve-Path -LiteralPath '..\mobile\dist\WinTapo-Mobile-v0.5.0-arm64.apk').Path }
-           else { (Resolve-Path -LiteralPath 'dist\WinTapo-TV-v0.5.0-arm.apk').Path }
+    $apk = if ($Mobile) { (Resolve-Path -LiteralPath '..\mobile\dist\WinTapo-Mobile-v0.6.0-arm64.apk').Path }
+           else { (Resolve-Path -LiteralPath 'dist\WinTapo-TV-v0.6.0-arm.apk').Path }
     $bt = $env:ANDROID_BUILD_TOOLS
     $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
     $javac = Join-Path $env:JAVA_HOME 'bin\javac.exe'
@@ -42,13 +42,13 @@ try {
     if ((Get-Content -LiteralPath $sums -Raw).Trim() -cne ($actual+'  '+[IO.Path]::GetFileName($apk))) { throw 'SHA-256 mismatch' }
     $manifest = & "$bt\aapt2.exe" dump badging $apk
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect application manifest' }
-    $markers=@("versionCode='5'", "versionName='0.5.0'", "'arm64-v8a'")
+    $markers=@("versionCode='6'", "versionName='0.6.0'", "'arm64-v8a'")
     if ($Mobile) {
         $markers+=@("package: name='com.gantech.wintapo.mobile'", "minSdkVersion:'28'", "targetSdkVersion:'36'",
             "launchable-activity: name='com.gantech.wintapo.mobile.PhoneActivity'", "uses-feature: name='android.hardware.touchscreen'")
         if ($manifest -match 'leanback|armeabi-v7a|x86|maxSdkVersion') { throw 'Unexpected device, ABI or maximum SDK requirement' }
     } else {
-        $markers+=@("package: name='io.wintapo.tv'", "minSdkVersion:'24'", "targetSdkVersion:'35'",
+        $markers+=@("package: name='com.gantech.wintapo.tv'", "minSdkVersion:'24'", "targetSdkVersion:'35'",
             "leanback-launchable-activity: name='io.wintapo.tv.MainActivity'", "uses-feature-not-required: name='android.hardware.touchscreen'",
             "'armeabi-v7a'")
     }
@@ -57,10 +57,21 @@ try {
     }
     $perms = @($manifest -match '^uses-permission')
     if ($perms.Count -ne 1 -or $perms[0] -notmatch "name='android.permission.INTERNET'") { throw 'Unexpected permission' }
+    foreach ($api in 26,33) {
+        $icon=& "$bt\aapt2.exe" dump xmltree $apk --file "res/mipmap-anydpi-v$api/wintapo.xml"
+        if ($LASTEXITCODE -ne 0 -or !($icon -match 'E: adaptive-icon') -or !($icon -match 'E: foreground') -or
+            !($icon -match 'E: background') -or ($api -eq 33 -and !($icon -match 'E: monochrome'))) {
+            throw "Missing adaptive icon layers for API $api"
+        }
+    }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $z=[IO.Compression.ZipFile]::OpenRead($apk)
     try {
         if (!$z.GetEntry('lib/arm64-v8a/libwintapo_tv.so') -or !$z.GetEntry('classes.dex')) { throw 'Missing code' }
+        foreach ($resource in 'res/drawable/wintapo_colour.xml','res/drawable/wintapo_mono.xml','res/mipmap-xxxhdpi-v4/wintapo.png') {
+            if (!$z.GetEntry($resource)) { throw "Missing launcher artwork $resource" }
+        }
+        if (!$Mobile -and !$z.GetEntry('res/drawable-xhdpi-v4/banner.png')) { throw 'Missing TV banner' }
         foreach ($asset in 'GoogleSansFlex-Regular.ttf','GoogleSansFlex-SemiBold.ttf','GoogleSansFlex-OFL.txt') {
             $font=$z.GetEntry("assets/$asset")
             if (!$font) { throw "Missing offline typography asset $asset" }
@@ -90,6 +101,7 @@ try {
                         "name          : 'onFrame'","name          : 'onAudio'")
                     if ($Mobile) { $required+=@("Class descriptor  : 'Lcom/gantech/wintapo/mobile/PhoneActivity;'","name          : 'onBackInvoked'",
                         "Class descriptor  : 'Lcom/gantech/wintapo/mobile/ZoomTouch;'",
+                        "Class descriptor  : 'Lcom/gantech/wintapo/mobile/CameraOrder;'",
                         "Class descriptor  : 'Lcom/gantech/wintapo/mobile/CameraWall;'","Class descriptor  : 'Lio/wintapo/tv/PreviewStream;'") }
                     elseif ($classes -match 'Lio/wintapo/tv/PreviewStream;|Lcom/gantech/wintapo/mobile/') { throw 'Phone classes in TV package' }
                     foreach ($label in $required) {
@@ -115,12 +127,14 @@ try {
     & cargo build --locked --offline --quiet
     if ($LASTEXITCODE -ne 0) { throw 'Host JNI build failed' }
     if ($Mobile) {
-        & $javac -encoding UTF-8 -d $test ..\mobile\java\PlaybackMath.java ..\mobile\tests\PlaybackTest.java ..\mobile\java\WallState.java ..\mobile\tests\WallStateTest.java
+        & $javac -encoding UTF-8 -d $test ..\mobile\java\PlaybackMath.java ..\mobile\tests\PlaybackTest.java ..\mobile\java\WallState.java ..\mobile\tests\WallStateTest.java ..\mobile\java\CameraOrder.java ..\mobile\tests\CameraOrderTest.java
         if ($LASTEXITCODE -ne 0) { throw 'Mobile test compilation failed' }
         & $java -cp $test com.gantech.wintapo.mobile.PlaybackTest
         if ($LASTEXITCODE -ne 0) { throw 'Mobile tests failed' }
         & $java -cp $test com.gantech.wintapo.mobile.WallStateTest
         if ($LASTEXITCODE -ne 0) { throw 'Mobile grid tests failed' }
+        & $java -cp $test com.gantech.wintapo.mobile.CameraOrderTest
+        if ($LASTEXITCODE -ne 0) { throw 'Camera order tests failed' }
     }
     & $javac -encoding UTF-8 -d $test java\Screen.java tests\ScreenTest.java java\VideoZoom.java tests\VideoZoomTest.java java\Avc.java java\DemoFrames.java tests\AvcTest.java tests\MainActivity.java
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }

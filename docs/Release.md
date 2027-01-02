@@ -1,8 +1,12 @@
-## WinTapo v0.5.0 for Windows x64
+## WinTapo v0.6.0 for Windows x64
 
-**Local review build** · `WinTapo-v0.5.0-Windows-x64-Portable.zip`
+[Download WinTapo-v0.6.0-Windows-x64-Portable.zip](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.6.0/WinTapo-v0.6.0-Windows-x64-Portable.zip) · [SHA256SUMS.txt](https://github.com/twtindo-cmyk/WinTapo/releases/download/v0.6.0/SHA256SUMS.txt)
 
 Compare the archive with the matching `SHA256SUMS.txt`, extract the whole ZIP and open `WinTapo.exe`. Keep the assets and licences beside the offline guide. The Windows executable is unsigned.
+
+### New in v0.6.0
+
+The white lens icon now appears in the app, taskbar, File Explorer and offline guide. The EXE includes nine sizes from 16 to 256 pixels. Existing Windows preferences and the saved session work as before. The changes below also bring the local v0.5.0 controls to everyone upgrading from v0.4.0.
 
 ### See the whole frame
 
@@ -20,6 +24,6 @@ Each tile has its own view. Drag a camera name to swap positions even while zoom
 
 Digital zoom does not drive the camera’s motor. Screenshots and MP4 recordings retain the original frame. Use **Try the offline demo** to explore the controls without signing in.
 
-**Bahasa Indonesia** · Daftar kiri tetap menampilkan model dan versi perangkat keras. Di grid, arahkan kursor ke kartu untuk melihat detail. Klik dua kali pada video untuk memperbesar ke 200% atau kembali ke 100%. Seret gambar untuk menggeser tampilan dan seret nama untuk menukar posisi. Tombol **− / +** mengubah skala 10 poin per klik. Foto dan rekaman tetap memuat seluruh gambar.
+**Bahasa Indonesia** · Ekstrak seluruh ZIP dan jalankan `WinTapo.exe` berikon putih. Daftar kiri tetap menampilkan model dan versi perangkat keras. Di grid, arahkan kursor ke kartu untuk melihat detail. Klik dua kali pada video untuk memperbesar ke 200% atau kembali ke 100%. Seret gambar untuk menggeser tampilan dan seret nama untuk menukar posisi. Tombol **− / +** mengubah skala 10 poin per klik. Foto dan rekaman tetap memuat seluruh gambar.
 
-[Guide](../UserGuide.html) · [Verification and graphics notes](../test-results/Hasil-uji.md) · [Changelog](../CHANGELOG.md#windows-v050)
+[Guide](../UserGuide.html) · [Verification and graphics notes](../test-results/Hasil-uji.md) · [Changelog](../CHANGELOG.md#windows-v060)

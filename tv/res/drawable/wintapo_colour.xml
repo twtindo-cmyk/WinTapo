@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The four focus brackets and the lens fit inside the 66 dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#04AC8C" android:strokeWidth="7.4"
+        android:strokeLineCap="round" android:pathData="M47,32 H43 A11,11 0,0 0,32 43 V47" />
+    <path android:strokeColor="#009BCD" android:strokeWidth="7.4"
+        android:strokeLineCap="round" android:pathData="M61,32 H65 A11,11 0,0 1,76 43 V47" />
+    <path android:strokeColor="#356BE9" android:strokeWidth="7.4"
+        android:strokeLineCap="round" android:pathData="M76,61 V65 A11,11 0,0 1,65 76 H61" />
+    <path android:strokeColor="#007D76" android:strokeWidth="7.4"
+        android:strokeLineCap="round" android:pathData="M47,76 H43 A11,11 0,0 1,32 65 V61" />
+    <path android:fillColor="#103E60" android:fillType="evenOdd"
+        android:pathData="M40.5,54 a13.5,13.5 0,1 0,27 0 a13.5,13.5 0,1 0,-27 0 Z M46.5,50 a3.5,3.5 0,1 0,7 0 a3.5,3.5 0,1 0,-7 0 Z" />
+    <path android:fillColor="#087F96" android:pathData="M41.4,58.85 A13.5,13.5 0,0 0,66.6 49.15 A14.3,14.3 0,0 1,41.4 58.85 Z" />
+</vector>

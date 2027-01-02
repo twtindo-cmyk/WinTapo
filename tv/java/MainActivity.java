@@ -89,6 +89,9 @@ public class MainActivity extends Activity {
     protected void listenToCamera(boolean on) { listen(on && playingReady?ticket:0); }
     protected void leaveCatalogue() {}
     protected void resetCatalogue() {}
+    protected String accountScope="";
+    protected String catalogueScope(String login,JSONObject session) { return ""; }
+    protected JSONArray orderCameras(JSONArray rows) { return rows; }
     protected void openDemo() { showVideo(true); }
     protected void cameraChanged(JSONObject camera) {}
     protected void transportChanged(boolean recording) {}
@@ -366,16 +369,26 @@ public class MainActivity extends Activity {
                     post(()->{if(op==5) catalogue(error); else form(false,error);});
                     return;
                 }
+                // Retain a phone's opaque layout scope inside the already
+                // encrypted session. Older session JSON remains readable.
+                JSONObject session=phone() && op!=5 ? new JSONObject(op==4?s:o.getString("session")) : null;
+                final String scope=session==null?null:catalogueScope(arg,session);
                 String warning="";
                 if(op>=1 && op<=3) {
                     try {
                         vault.delete();
-                        if(persist) vault.save(o.getString("session"));
+                        if(persist) vault.save(session==null?o.getString("session"):
+                            session.put("wintapo_order_scope",scope).toString());
                     } catch(Exception ex) { warning=t("Check storage. Session preference could not be saved.","Periksa penyimpanan. Pilihan sesi gagal disimpan."); }
                 }
                 final JSONArray rows=o.getJSONArray("cameras");
                 final String note=warning;
-                post(()->{ lastEmail=""; updateCameras(rows); catalogue(note); });
+                post(()->{
+                    lastEmail="";
+                    if(scope!=null) accountScope=scope;
+                    updateCameras(orderCameras(rows));
+                    catalogue(note);
+                });
             } catch(Exception ex) {
                 post(()->form(false,t("Session storage unavailable. Check device settings.","Sesi tidak tersedia. Periksa setelan perangkat.")));
             }
@@ -444,6 +457,7 @@ public class MainActivity extends Activity {
             action(ask,t("Cancel","Batal"),true,()->{});
             action(ask,t("Sign out","Keluar"),false,()->{
                 cameras=new JSONArray();
+                accountScope="";
                 remember=false;
                 channel=0;
                 resetCatalogue();
@@ -455,7 +469,7 @@ public class MainActivity extends Activity {
             add(body,text(t("Captures are in the app’s Download/WinTapo folder. Copy them elsewhere before uninstalling.",
                 "Hasil tangkapan ada di folder Download/WinTapo milik aplikasi. Salin dulu sebelum menghapus aplikasi."),14,MUTED),-1,-2,0);
         }
-        add(body,text("WinTapo 0.5.0  ·  ganTech",13,MUTED),-1,-2,0);
+        add(body,text("WinTapo 0.6.0  ·  ganTech",13,MUTED),-1,-2,0);
         action(d,t("Done","Selesai"),true,()->{});
         d.show();
     }
@@ -949,10 +963,10 @@ public class MainActivity extends Activity {
         cancel();
         playingReady=false;
         final boolean demo=offlineDemo;
-        final int scene=phone()?channel:-1;
         final boolean requestHd=hd;
         frameHeight=0;
         final JSONObject camera=cameras.optJSONObject(channel);
+        final int scene=phone() && camera!=null?camera.optInt("scene",channel):-1;
         currentTitle=camera==null?t("Offline demo","Demo offline"):camera.optString("name");
         cameraChanged(camera);
         long current=selectStream(1);

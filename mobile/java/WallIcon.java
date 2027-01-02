@@ -9,7 +9,8 @@ import android.graphics.drawable.Drawable;
 
 // Small vector controls share a 24-unit view box. No font-specific glyphs.
 final class WallIcon extends Drawable {
-    enum Shape { MARK,SETTINGS,GRID,DOWN,PLAY,PAUSE,RETRY,PREVIOUS,NEXT,BACK,PHOTO,SOUND,MUTE,RECORD,STOP }
+    enum Shape { MARK,SETTINGS,GRID,DOWN,PLAY,PAUSE,RETRY,PREVIOUS,NEXT,BACK,PHOTO,SOUND,MUTE,RECORD,STOP,
+        GRIP,CHECK,LIST,SWAP,UNDO }
     private final Shape shape;
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
@@ -36,15 +37,29 @@ final class WallIcon extends Drawable {
         path.reset();
         switch(shape) {
             case MARK:
+                c.scale(1f/3,1f/3);
                 ink.setStyle(Paint.Style.FILL);
-                c.drawRoundRect(0,0,24,24,6.5f,6.5f,ink);
-                ink.setColor(0xff082727);
-                c.drawCircle(12,12,3,ink);
+                ink.setColor(0xffffffff);
+                c.drawRoundRect(0,0,72,72,18,18,ink);
+                c.translate(-18,-18);
                 ink.setStyle(Paint.Style.STROKE);
-                for(int i=0;i<4;i++) {
-                    path.moveTo(5,9); path.lineTo(5,7.5f); path.quadTo(5,5,7.5f,5); path.lineTo(9,5);
-                    c.drawPath(path,ink); path.reset(); c.rotate(90,12,12);
+                ink.setStrokeWidth(7.4f);
+                path.moveTo(47,32); path.lineTo(43,32);
+                path.cubicTo(36.925f,32,32,36.925f,32,43); path.lineTo(32,47);
+                for(int tint:new int[]{0xff04ac8c,0xff009bcd,0xff356be9,0xff007d76}) {
+                    ink.setColor(tint); c.drawPath(path,ink); c.rotate(90,54,54);
                 }
+                path.reset();
+                ink.setStyle(Paint.Style.FILL);
+                ink.setColor(0xff103e60); c.drawCircle(54,54,13.5f,ink);
+                path.addCircle(54,54,13.5f,Path.Direction.CW);
+                c.clipPath(path); path.reset();
+                c.save();
+                path.addCircle(52.3f,49.6f,14.3f,Path.Direction.CW);
+                c.clipOutPath(path); path.reset();
+                ink.setColor(0xff087f96); c.drawCircle(54,54,13.5f,ink);
+                c.restore();
+                ink.setColor(0xffffffff); c.drawCircle(50,50,3.5f,ink);
                 break;
             case SETTINGS:
                 for(int i=0;i<8;i++) {
@@ -57,6 +72,23 @@ final class WallIcon extends Drawable {
                 for(int x=3;x<=13;x+=10) for(int y=3;y<=13;y+=10)
                     c.drawRoundRect(x,y,x+7,y+7,1.5f,1.5f,ink);
                 break;
+            case GRIP:
+                ink.setStyle(Paint.Style.FILL);
+                for(int x=9;x<=15;x+=6) for(int y=5;y<=19;y+=7) c.drawCircle(x,y,1.65f,ink);
+                break;
+            case CHECK:
+                path.moveTo(4,12);path.lineTo(10,18);path.lineTo(21,6);break;
+            case LIST:
+                for(int y=5;y<=19;y+=7) {
+                    c.drawCircle(3.5f,y,.65f,ink); c.drawLine(8,y,21,y,ink);
+                }
+                break;
+            case SWAP:
+                path.moveTo(3,8);path.lineTo(21,8);path.lineTo(17,4);
+                path.moveTo(21,16);path.lineTo(3,16);path.lineTo(7,20);break;
+            case UNDO:
+                path.moveTo(8,4);path.lineTo(3,9);path.lineTo(8,14);
+                path.moveTo(3,9);path.lineTo(15,9);path.cubicTo(23,9,23,20,15,20);path.lineTo(10,20);break;
             case PREVIOUS: case NEXT: case DOWN:
                 if(shape==Shape.PREVIOUS) c.rotate(90,12,12);
                 if(shape==Shape.NEXT) c.rotate(-90,12,12);

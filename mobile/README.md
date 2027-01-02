@@ -1,10 +1,31 @@
-# WinTapo Mobile v0.5.0 · Local review
+# WinTapo Mobile v0.6.0 · Android preview
 
-[Published v0.4.0 ARM64 APK](https://github.com/twtindo-cmyk/WinTapo/releases/download/mobile-v0.4.0/WinTapo-Mobile-v0.4.0-arm64.apk) · [Release notes and checksum](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.4.0) · [Windows](../README.md) · [Android TV](../tv/README.md) · [Changelog](../CHANGELOG.md#mobile-v050)
+[Download the ARM64 APK](https://github.com/twtindo-cmyk/WinTapo/releases/download/mobile-v0.6.0/WinTapo-Mobile-v0.6.0-arm64.apk) · [Release notes and checksum](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.6.0) · [Windows](../README.md) · [Android TV](../tv/README.md) · [Changelog](../CHANGELOG.md#mobile-v060)
 
 Watch up to **six cameras at once** on a touchscreen phone with **64-bit ARM Android 9 or later**. The APK targets Android 16 (API 36) and declares no maximum SDK. It contains only the `arm64-v8a` native library. A phone running a 32-bit Android system cannot install this edition, even if its processor is 64-bit.
 
-The package `com.gantech.wintapo.mobile` installs alongside TP-Link Tapo. WinTapo has its own sign-in and settings. The v0.5.0 signing certificate matches v0.4.0, so the APK can update the existing phone edition.
+The package `com.gantech.wintapo.mobile` installs alongside TP-Link Tapo. WinTapo has its own sign-in and settings. The signing certificate matches the public v0.4.0 and the local v0.5.0 APKs. Install the Mobile APK directly over either release to keep your settings.
+
+## Arrange cameras
+
+<p align="center">
+  <img src="../test-results/mobile-order.png" alt="A selected camera, position indicators and drag grips in the editing grid" width="38%">
+  <img src="../test-results/mobile-order-list.png" alt="The list includes cameras on both pages, with a small still for recently viewed feeds" width="38%">
+</p>
+
+1. Hold an unzoomed picture until the position numbers appear. The phone uses its normal long-press delay and haptic settings. Drag onto a second camera, then release. Only the pair changes places.
+2. To avoid dragging, lift your finger after the hold and tap a destination. You can also open the grid menu beside **Overview → Arrange cameras**, then tap two cameras. Tap the selected camera again to clear the selection.
+3. For another page, select a camera and use the arrows or **List**. Tap a second camera or drag a list grip. The list uses stills from recently viewed feeds and a camera symbol for others. Going back to **Grid** resumes previews. The list opens no additional streams.
+4. Tap **Undo** to reverse a swap, **Cancel** to discard the draft or **Save** to keep it. Back from the list returns to the editing grid. Back from that grid cancels.
+5. The phone remembers one order per account across page sizes, restarts and camera refreshes. Offline or renamed cameras keep their positions. New cameras go to the end. The demo has its own order. A magnified picture still pans with one finger. Pinch back to 100% or use the layout menu before rearranging it.
+
+Order is local to this phone. Only account and camera digests are used for the preference. Recently viewed stills stay in memory during editing. Saved sessions from before v0.6.0 lack an account identifier, so a layout saved under one of those sessions lasts until sign-out. To keep your order across future sign-ins, sign in once on v0.6.0 before arranging cameras.
+
+## Launcher icon
+
+![Full colour and two sample themed palettes from the APK](../test-results/launcher.png)
+
+The default adaptive icon has a white background. On Android 13 or newer, enable **Themed icons** in your launcher's wallpaper or appearance settings if available. The launcher can then tint the [monochrome artwork](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive) using your wallpaper. The exact colours and whether an app drawer follows the theme depend on the launcher. **Settings → Theme** controls the app's light and dark appearance independently.
 
 ## Camera grid
 
@@ -19,7 +40,7 @@ The normal grid keeps the picture clear. The dot, model and received resolution 
 
 1. Open the grid button beside **Overview** to choose 1, 2, 4 or 6 cameras per page. The app remembers the layout. The maximum depends on the phone’s H.264 decoder. Choose fewer tiles if the decoder is busy, the phone gets warm or you want to save data.
 2. Tap **Pause** beside a camera name to pause just that preview. **Pause all** keeps individual pauses when you resume. A dropped stream retries twice. Tap the retry icon to try again.
-3. Tap the name or hold the picture to see the model, hardware version and decoded dimensions when available. **HW** is the hardware revision. WinTapo leaves it out when unknown.
+3. Tap the name to see the model, hardware version and decoded dimensions when available. **HW** is the hardware revision. WinTapo leaves it out when unknown.
 4. Tap a picture to open the player. Back returns to the selected camera’s page. Rotate the phone to move the controls to the side. Very narrow windows and large text can require scrolling. Fully hidden pictures stop streaming.
 5. Pinch on a picture to zoom from 100% to 400%. Drag to pan. This works independently on each preview and in the player. Pinch back to 100%, or tap the percentage in the player. Captures keep the original view.
 6. Open **Settings** to change language or theme, sign out or refresh the list after adding cameras in Tapo. The theme can follow the system or stay dark or light.
@@ -28,7 +49,7 @@ The normal grid keeps the picture clear. The dot, model and received resolution 
 
 ## First use
 
-1. For this local build, compare `Get-FileHash .\WinTapo-Mobile-v0.5.0-arm64.apk` with the entry in `SHA256SUMS.txt` from the same build.
+1. Compare `Get-FileHash .\WinTapo-Mobile-v0.6.0-arm64.apk` with the entry in `SHA256SUMS.txt` from the same release.
 2. Copy the APK to your phone and open it in the file manager. If prompted, allow installations from that file manager and turn the setting off again afterwards.
 3. Select **Try offline demo** to explore the grid and the player without signing in. Eight example cameras share six synthetic scenes. The demo has no audio.
 4. Sign in with your TP-Link ID. Verification can use email or the Tapo app. **Stay signed in** saves a session encrypted with an Android Keystore key. The password and verification code are never saved.
@@ -45,11 +66,14 @@ The normal grid keeps the picture clear. The dot, model and received resolution 
 
 ## Panduan ringkas
 
-Buka **WinTapo-Mobile-v0.5.0-arm64.apk** di HP ARM64 mulai Android 9. WinTapo bisa dipasang berdampingan dengan Tapo. Pilih **Indonesia** lalu **Coba demo offline** atau masuk dengan akun TP-Link.
+Buka **WinTapo-Mobile-v0.6.0-arm64.apk** di HP ARM64 mulai Android 9. WinTapo bisa dipasang berdampingan dengan Tapo. Pilih **Indonesia** lalu **Coba demo offline** atau masuk dengan akun TP-Link.
 
 - Tampilan awal memuat hingga enam kamera SD tanpa suara. Tombol grid memilih 1, 2, 4, atau 6 kamera sesuai kemampuan HP. Pilih lebih sedikit kamera untuk menghemat kuota.
 - Nama, model dan resolusi tampil di bawah gambar. Renggangkan atau rapatkan dua jari untuk mengatur zoom, lalu geser dengan satu jari. Ketuk persentase di pemutar untuk kembali ke 100%.
 - Ketuk gambar untuk membuka pemutar, atau ketuk nama kamera untuk melihat versi perangkat keras. Tombol kembali membawa kamu ke halaman kamera yang dipilih.
+- Pada zoom 100%, tahan gambar sampai nomor posisi muncul, lalu seret ke kamera tujuan. Bisa juga pilih **Atur urutan** dari menu grid dan ketuk dua kamera. Gunakan **Daftar** untuk menukar kamera antarhalaman. **Urungkan** membalik satu langkah, **Batal** membuang perubahan, dan **Simpan** mengingat urutan di HP ini.
+- Kamera offline tetap di tempatnya dan kamera baru masuk di akhir. Bila masih memakai sesi yang disimpan sebelum v0.6.0, masuk ulang sekali sebelum mengatur kamera agar susunan tetap dikenali setelah keluar akun.
+- Di Android 13 atau lebih baru, aktifkan **Ikon bertema** bila tersedia di pengaturan launcher. Warna ikon mengikuti wallpaper. Jika tidak aktif, ikon tampil dengan latar putih.
 - Ketuk video untuk melihat kontrol. **Dengar** menyalakan suara kamera. **Foto** menyimpan PNG dan **Rekam** menyimpan MP4 tanpa suara.
 - Android 10 ke atas memakai **Download/WinTapo**. Android 9 memakai folder unduhan milik aplikasi. Salin file penting sebelum menghapus aplikasi.
 - Buka **Setelan** untuk mengganti tema atau bahasa, memperbarui daftar kamera secara manual, atau keluar.

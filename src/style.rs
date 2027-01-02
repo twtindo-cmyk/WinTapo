@@ -826,19 +826,23 @@ pub fn entry(
 }
 
 pub fn mark(ui: &Ui, x: f32, y: f32, s: f32) {
-    let pal = p(ui);
-    let r = rect(x, y, s, s);
-    fill(ui, r, s * 0.28, pal.primary);
-    let c = r.center();
-    ui.painter().circle_filled(c, s * 0.125, pal.on_primary);
-    let t = Stroke::new(s * 0.07, pal.on_primary);
-    for (i, j) in [(-1., -1.), (1., -1.), (-1., 1.), (1., 1.)] {
-        let q = |a: f32, b: f32| c + vec2(i * s * a, j * s * b);
-        ui.painter().add(Shape::line(
-            vec![q(0.09, 0.28), q(0.21, 0.28), q(0.28, 0.21), q(0.28, 0.09)],
-            t,
-        ));
-    }
+    let key = Id::new("wintapo-brand");
+    let icon = ui
+        .data(|d| d.get_temp::<TextureHandle>(key))
+        .unwrap_or_else(|| {
+            let image = ColorImage::from_rgba_unmultiplied([64, 64], &crate::mark::mark(64));
+            let handle = ui
+                .ctx()
+                .load_texture("WinTapo", image, TextureOptions::LINEAR);
+            ui.data_mut(|d| d.insert_temp(key, handle.clone()));
+            handle
+        });
+    ui.painter().image(
+        icon.id(),
+        rect(x, y, s, s),
+        Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
+        Color32::WHITE,
+    );
 }
 
 pub fn brand(ui: &Ui, x: f32, y: f32) {

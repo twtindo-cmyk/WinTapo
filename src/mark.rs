@@ -1,45 +1,83 @@
-//! The same simple pixel geometry is used by the taskbar, title bar and app.
+//! The taskbar, executable and in-app header share one supersampled mark.
+//! Units correspond to the central 72 units of the Android adaptive icon.
+fn sample(x: f32, y: f32) -> Option<[u32; 3]> {
+    let (u, v) = (x.abs(), y.abs());
+    let norm = |a: f32, b: f32| a * a + b * b;
+    if norm((u - 18.).max(0.), (v - 18.).max(0.)) > 18. * 18. {
+        return None;
+    }
+    let white = [255; 3];
+    let colour = if norm(x + 4., y + 4.) < 3.5 * 3.5 {
+        white
+    } else if norm(x, y) <= 13.5 * 13.5 {
+        if norm(x + 1.7, y + 4.4) > 14.3 * 14.3 {
+            [8, 127, 150]
+        } else {
+            [16, 62, 96]
+        }
+    } else {
+        // Squared distance to a rounded corner plus its two short arms.
+        let edge = if u.min(v) < 11. {
+            norm((7. - u.min(v)).max(0.), u.max(v) - 22.)
+        } else {
+            (norm(u - 11., v - 11.).sqrt() - 11.).powi(2)
+        };
+        if edge > 3.7 * 3.7 {
+            white
+        } else {
+            match (x < 0., y < 0.) {
+                (true, true) => [4, 172, 140],
+                (false, true) => [0, 155, 205],
+                (false, false) => [53, 107, 233],
+                (true, false) => [0, 125, 118],
+            }
+        }
+    };
+    Some(colour)
+}
+
 pub fn mark(n: usize) -> Vec<u8> {
-    let mut p = Vec::with_capacity(n * n * 4);
+    let mut pixels = Vec::with_capacity(n * n * 4);
     for y in 0..n {
         for x in 0..n {
-            let (mut r, mut g, mut b, mut a) = (0, 0, 0, 0);
+            let mut rgb = [0; 3];
+            let mut alpha = 0;
+            let coordinate = |i: usize| (i as f32 + 0.5) * 18. / n as f32 - 36.;
             for sy in 0..4 {
                 for sx in 0..4 {
-                    let u = ((4 * x + sx) as f32 + 0.5) / (n as f32 * 4.);
-                    let v = ((4 * y + sy) as f32 + 0.5) / (n as f32 * 4.);
-                    let dx = (u - 0.5).abs();
-                    let dy = (v - 0.5).abs();
-                    let d = |(x, y): (f32, f32)| x * x + y * y;
-                    if d(((dx - 0.25).max(0.), (dy - 0.25).max(0.))) > 0.25 * 0.25 {
-                        continue;
+                    if let Some(c) = sample(coordinate(4 * x + sx), coordinate(4 * y + sy)) {
+                        for i in 0..3 {
+                            rgb[i] += c[i];
+                        }
+                        alpha += 1;
                     }
-                    let ring = d(((dx - 0.164).max(0.), (dy - 0.164).max(0.)));
-                    let on = ((0.07 * 0.07..0.147 * 0.147).contains(&ring) && dx.min(dy) > 0.078)
-                        || d((dx, dy)) < 0.128 * 0.128;
-                    let color = if on {
-                        [8, 39, 39]
-                    } else {
-                        [
-                            52 + (u * 43.) as u32,
-                            230 - (v * 28.) as u32,
-                            179 + (u * 15.) as u32,
-                        ]
-                    };
-                    r += color[0];
-                    g += color[1];
-                    b += color[2];
-                    a += 1;
                 }
             }
-            let q = a.max(1);
-            p.extend_from_slice(&[
-                (r / q) as u8,
-                (g / q) as u8,
-                (b / q) as u8,
-                (a * 255 / 16) as u8,
-            ]);
+            pixels.extend(rgb.map(|v| (v / alpha.max(1)) as u8));
+            pixels.push((alpha * 255 / 16) as u8);
         }
     }
-    p
+    pixels
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn launcher_has_a_white_tile_and_four_distinct_brackets() {
+        assert_eq!(sample(35., 35.), None);
+        assert_eq!(sample(0., 30.), Some([255; 3]));
+        assert_eq!(sample(-4., -4.), Some([255; 3]));
+        assert_eq!(sample(0., 0.), Some([16, 62, 96]));
+        let mut corners = std::collections::HashSet::new();
+        for x in [-11., 11.] {
+            for y in [-22., 22.] {
+                assert!(corners.insert(sample(x, y).unwrap()));
+            }
+        }
+        for n in [16, 32, 64, 128, 256] {
+            assert_eq!(mark(n).len(), n * n * 4);
+        }
+    }
 }

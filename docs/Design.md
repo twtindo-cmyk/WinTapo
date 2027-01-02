@@ -13,9 +13,17 @@ View cameras away from home on an 8 GB Windows laptop, without a phone mirror or
 | Readable previews | Put routine information in the caption. Reserve the image for the camera, exceptional states and temporary controls | Windows keeps the hardware revision in the sidebar and shows it on hover. Phones keep the model and resolution under the name. Tap the name for full details |
 | Inspecting the scene | Magnify the displayed image between 100% and 400% and constrain panning to the source bounds | Double-click on Windows, pinch on phones or choose Zoom on TV. Source frames still go directly to capture and recording |
 | Slow or stale live video | Pace decoded frames against stream timestamps and repaint on delivery | [Field observations and reproducible demo checks](../test-results/Hasil-uji.md) |
-| Offline or shared devices | Sort offline tiles last and respect cloud permission errors | A device error does not automatically clear the account session |
+| Offline or shared devices | Put offline cameras last by default and respect cloud permission errors | Saving a custom order on the phone preserves a camera's place even when it goes offline |
+| Changing the phone grid | A hold at 100% or the grid menu opens a numbered draft. Swap by dragging or tapping two cards, including across pages | Only the two selected positions change. Undo reverses one swap. Cancel discards the draft. A magnified preview still pans |
+| Recognising the app | A blue and teal lens on white, with a matching monochrome mask for compatible Android launchers | The same silhouette works at small sizes and with wallpaper colours. The TV banner remains legible at a distance |
 | MicroSD and talk | Stream clips through the relay. One click connects Talk and another cancels or disconnects. Open the microphone only after the relay accepts the session | Minimise, leave the feed, start playback or lose live video to stop Talk. Verifying the connection alone does not test audible output |
 | Two languages | Keep identity and status separate from displayed text | Ctrl+L keeps the view, search and camera selection |
+
+## Saving a phone layout
+
+[CameraOrder](../mobile/java/CameraOrder.java) maps visible positions to stable camera identities. The grid and the list share a draft, so changing pages never commits an edit. [CameraWall](../mobile/java/CameraWall.java) can reposition existing views on the same page without restarting their decoders. The list uses small stills in memory for recently seen cameras. Other cameras get a symbol. This keeps every camera selectable without starting more streams.
+
+The saved order belongs to this account on this phone. It stores digests of identifiers in preferences. A temporarily absent camera retains a slot and newly discovered cameras join at the end. The offline demo uses a different key. The phone guide covers [older remembered sessions](../mobile/README.md#arrange-cameras).
 
 ## Alternatives examined
 

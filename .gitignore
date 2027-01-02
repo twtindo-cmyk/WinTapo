@@ -20,6 +20,11 @@ live-screenshots/
 !/test-results/mobile-landscape.png
 !/test-results/mobile-light-id.png
 !/test-results/mobile-player.png
+!/test-results/mobile-order.png
+!/test-results/mobile-order-wide.png
+!/test-results/mobile-order-list.png
+!/test-results/launcher.png
+!/test-results/tv-banner.png
 !/test-results/tv-catalogue.png
 !/test-results/stress-en-GB.csv
 !/test-results/player-en-GB.png

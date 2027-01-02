@@ -26,7 +26,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk={28,29,30,35,36},shadows={WallRenderTest.HostSurface.class,WallRenderTest.HostPlayer.class},manifest=Config.NONE,qualifiers="w412dp-h880dp-port-night-mdpi")
+@Config(sdk={28,29,30,35,36},shadows={WallRenderTest.HostSurface.class,WallRenderTest.HostTexture.class,WallRenderTest.HostPlayer.class},manifest=Config.NONE,qualifiers="w412dp-h880dp-port-night-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class WallRenderTest {
     // The host has no SurfaceFlinger. Model TextureView ownership, while the
@@ -39,6 +39,18 @@ public class WallRenderTest {
         }
         @Implementation protected boolean isValid() { return attached; }
         @Implementation protected void release() { attached=false; }
+    }
+    // TextureView has no hardware readback on this host. Return the decoded
+    // sample drawn behind it, or null for an unpopulated surface.
+    @Implements(TextureView.class)
+    public static class HostTexture extends org.robolectric.shadows.ShadowTextureView {
+        @RealObject TextureView texture;
+        @Implementation protected Bitmap getBitmap(int width,int height) {
+            android.graphics.drawable.Drawable bg=((View)texture.getParent()).getBackground();
+            if(!(bg instanceof android.graphics.drawable.BitmapDrawable)) return null;
+            Bitmap sample=((android.graphics.drawable.BitmapDrawable)bg).getBitmap();
+            return Bitmap.createScaledBitmap(sample,width,height,true);
+        }
     }
     @Implements(SurfaceView.class)
     public static class HostPlayer extends ShadowSurfaceView {
@@ -223,6 +235,46 @@ public class WallRenderTest {
         int space=root.getHeight()-where[1]-next.getHeight();
         assertTrue("Navigation gap "+space,space>=0 && space<=16);
     }
+    static int[] middle(View v) {
+        int[] p=new int[2];
+        v.getLocationOnScreen(p);
+        p[0]+=v.getWidth()/2;
+        p[1]+=v.getHeight()/2;
+        return p;
+    }
+    static void reorderGesture(View root,View start,View end,boolean hold,boolean cancel) {
+        long t=SystemClock.uptimeMillis();
+        int[] from=middle(start);
+        sendAt(root,t,0,MotionEvent.ACTION_DOWN,from[1],from[0]);
+        if(hold) {
+            // A ScrollView schedules the tap first, then the long press.
+            // Let the host process frames and both delayed callbacks.
+            for(int elapsed=0;elapsed<ViewConfiguration.getLongPressTimeout()+400 &&
+                    search(root,"Arrange cameras")==null;elapsed+=50)
+                shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50));
+            assertNotNull("Long press",search(root,"Arrange cameras"));
+        }
+        int[] to=middle(end);
+        if(end!=start) sendAt(root,t,32,MotionEvent.ACTION_MOVE,to[1],to[0]);
+        sendAt(root,t,33,cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP,to[1],to[0]);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+    static void tapRow(View root,String label) {
+        View row=description(root,label);
+        assertNotNull("Missing row "+label,row);
+        ListView list=(ListView)row.getParent();
+        int index=list.getPositionForView(row);
+        assertTrue(list.performItemClick(row,index,list.getItemIdAtPosition(index)));
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+    static void assertInside(View view,View parent) {
+        Rect bounds=new Rect(),window=new Rect();
+        assertTrue(view.getGlobalVisibleRect(bounds));
+        assertTrue(parent.getGlobalVisibleRect(window));
+        assertTrue(window.contains(bounds));
+        assertEquals(view.getWidth(),bounds.width());
+        assertEquals(view.getHeight(),bounds.height());
+    }
     static View dialog() {
         Dialog d=ShadowDialog.getLatestDialog();
         assertTrue(d.isShowing());
@@ -260,6 +312,243 @@ public class WallRenderTest {
                     .put("online",false));
             }
             catalogue("");
+        }
+        void synthetic(String user,String... ids) throws Exception {
+            accountScope=catalogueScope(user,new org.json.JSONObject());
+            org.json.JSONArray rows=new org.json.JSONArray();
+            for(String id:ids) rows.put(new org.json.JSONObject().put("id",id)
+                .put("name","Renamed "+id).put("online",false).put("model_name","C200"));
+            cameras=orderCameras(rows);
+            channel=0;
+            catalogue("");
+        }
+        String sequence() {
+            StringBuilder result=new StringBuilder();
+            for(int i=0;i<cameras.length();i++) result.append(cameras.optJSONObject(i).optString("id"));
+            return result.toString();
+        }
+    }
+    @Test public void separateOrdersBetweenAccounts() throws Exception {
+        AssetManager assets=RuntimeEnvironment.getApplication().getAssets();
+        assets.getClass().getMethod("addAssetPath",String.class).invoke(assets,System.getProperty("wintapo.assets"));
+        try(ActivityController<NamedWall> run=Robolectric.buildActivity(NamedWall.class)) {
+            NamedWall a=run.get();
+            a.setTheme(android.R.style.Theme_Material_NoActionBar);
+            run.setup();
+            View root=a.findViewById(android.R.id.content);
+            awaitText(root,"Try offline demo");
+            a.synthetic("first","A","B","C");
+            draw(root,412,850,"offline");
+            click(description(root,"Cameras per page"));
+            click(search(dialog(),"Arrange cameras"));
+            click(description(root,"Choose, Renamed A"));
+            click(description(root,"Swap with, Renamed C"));
+            assertEquals("ABC",a.sequence());
+            click(search(root,"Save"));
+            assertEquals("CBA",a.sequence());
+            a.synthetic("second","B","C","A");
+            assertEquals("BCA",a.sequence());
+            a.synthetic("FIRST","A","D","C");
+            assertEquals("CAD",a.sequence());
+            a.synthetic("first","A","E","D","C","B");
+            assertEquals("CBADE",a.sequence());
+            draw(root,412,850,"offline-return");
+            click(description(root,"Cameras per page"));
+            click(search(dialog(),"Arrange cameras"));
+            click(description(root,"Choose, Renamed E"));
+            click(description(root,"Swap with, Renamed C"));
+            a.onBackPressed();
+            assertFalse(a.editingOrder());
+            assertEquals("CBADE",a.sequence());
+        }
+        // Load from preferences in a different activity with no in-memory draft.
+        try(ActivityController<NamedWall> run=Robolectric.buildActivity(NamedWall.class)) {
+            NamedWall next=run.get();
+            next.setTheme(android.R.style.Theme_Material_NoActionBar);
+            run.setup();
+            awaitText(next.findViewById(android.R.id.content),"Try offline demo");
+            next.synthetic("first","E","D","A","B","C");
+            assertEquals("CBADE",next.sequence());
+            next.synthetic("second","E","D","A","B","C");
+            assertEquals("EDABC",next.sequence());
+        }
+    }
+    @Test public void arrange() throws Exception {
+        AssetManager assets=RuntimeEnvironment.getApplication().getAssets();
+        assets.getClass().getMethod("addAssetPath",String.class).invoke(assets,System.getProperty("wintapo.assets"));
+        codec(assets);
+        try(ActivityController<PhoneActivity> run=Robolectric.buildActivity(PhoneActivity.class)) {
+            PhoneActivity a=run.get();
+            a.setTheme(android.R.style.Theme_Material_NoActionBar);
+            run.setup();
+            View root=a.findViewById(android.R.id.content);
+            click(awaitText(root,"Try offline demo"));
+            draw(root,412,850,"order-before");
+            run.windowFocusChanged(true);
+            List<TextureView> views=textures(root);
+            connect(views);
+            awaitText(root,"6 / 6 active");
+            for(int i=0;i<views.size();i++) ((View)views.get(i).getParent()).setBackground(
+                new android.graphics.drawable.BitmapDrawable(a.getResources(),samples.get(i)));
+            View first=(View)views.get(0).getParent(),third=(View)views.get(2).getParent();
+            pinch(first,true);
+            assertFalse(first.performLongClick());
+            assertFalse(a.editingOrder());
+            pinch(first,false);
+            reorderGesture(root,third,first,true,false);
+            draw(root,412,850,"order-swapped");
+            assertTrue("Hold and drag should enter edit mode",a.editingOrder());
+            assertNotNull(description(root,"Choose, Garage, position 1"));
+            assertNotNull(description(root,"Choose, Front gate, position 3"));
+            assertNotNull(description(root,"Choose, Living room, position 2"));
+            assertEquals(6,workers.size());
+            click(description(root,"Undo"));
+            draw(root,412,850,"order-reverted");
+            assertNotNull(description(root,"Choose, Garage, position 3"));
+            reorderGesture(root,description(root,"Choose, Front gate"),description(root,"Choose, Garage"),false,false);
+            assertNotNull(description(root,"Choose, Front gate, position 3"));
+            click(description(root,"Undo"));
+            click(description(root,"Choose, Garage,"));
+            draw(root,412,850,"order-selected");
+            draw(root,320,580,"order-narrow");
+            draw(root,850,360,"order-wide");
+            draw(root,412,850,"order-again");
+            click(description(root,"Swap with, Front gate"));
+            click(search(root,"Cancel"));
+            draw(root,412,850,"order-cancel");
+            assertNotNull(search(root,"6 / 6 active"));
+            assertEquals(views,textures(root));
+            reorderGesture(root,third,third,true,false);
+            assertNotNull(description(root,"Selected, Garage"));
+            click(description(root,"Next page"));
+            draw(root,412,850,"order-next");
+            click(description(root,"Swap with, Porch"));
+            draw(root,412,850,"order-next-swap");
+            assertNotNull(description(root,"Choose, Garage, position 7"));
+            click(description(root,"List"));
+            draw(root,412,850,"order-list");
+            assertEquals(0,textures(root).size());
+            ViewGroup row=(ViewGroup)description(root,"Choose, Front gate");
+            assertEquals(48,row.getChildAt(3).getWidth());
+            reorderGesture(root,row.getChildAt(3),description(root,"Choose, Garden"),false,false);
+            draw(root,412,850,"order-list-drag");
+            assertNotNull(description(root,"Choose, Front gate, position 5"));
+            click(description(root,"Undo"));
+            draw(root,412,850,"order-list-restored");
+            tapRow(root,"Choose, Garage");
+            tapRow(root,"Swap with, Front gate");
+            draw(root,412,850,"order-list-swap");
+            assertNotNull(description(root,"Choose, Garage, position 1"));
+            click(search(root,"Save"));
+            draw(root,412,850,"order-saved");
+            assertTrue(description((View)textures(root).get(0).getParent(),"Open camera, Garage")!=null);
+            click(description(root,"Cameras per page"));
+            click(search(dialog(),"4 cameras"));
+            draw(root,412,850,"order-four");
+            View garage=(View)textures(root).get(0).getParent();
+            assertNotNull(description(garage,"Open camera, Garage"));
+            inFocus=true;
+            click(garage);
+            SurfaceView player=findSurface(root);
+            ShadowSurfaceView.FakeSurfaceHolder holder=(ShadowSurfaceView.FakeSurfaceHolder)player.getHolder();
+            for(SurfaceHolder.Callback callback:holder.getCallbacks()) callback.surfaceCreated(holder);
+            for(int i=0;i<100 && !focusScenes.contains(2);i++) {
+                Thread.sleep(30);
+                shadowOf(Looper.getMainLooper()).idle();
+            }
+            assertTrue("Reordered player still matches Garage",focusScenes.contains(2));
+            a.onBackPressed();
+            a.onBackPressed();
+            click(search(root,"Try offline demo"));
+            draw(root,412,850,"order-reopen");
+            assertNotNull(description((View)textures(root).get(0).getParent(),"Open camera, Garage"));
+            click(description(root,"Cameras per page"));
+            click(search(dialog(),"Arrange cameras"));
+            draw(root,412,850,"order-menu");
+            reorderGesture(root,description(root,"Choose, Garage"),description(root,"Choose, Porch"),false,true);
+            assertNotNull(description(root,"Selected, Garage, position 1"));
+            a.onBackPressed();
+            assertFalse(a.editingOrder());
+        }
+    }
+
+    @Test public void localisedOrderAndScrolling() throws Exception {
+        AssetManager assets=RuntimeEnvironment.getApplication().getAssets();
+        assets.getClass().getMethod("addAssetPath",String.class).invoke(assets,System.getProperty("wintapo.assets"));
+        codec(assets);
+        try(ActivityController<PhoneActivity> run=Robolectric.buildActivity(PhoneActivity.class)) {
+            PhoneActivity a=run.get();
+            a.setTheme(android.R.style.Theme_Material_NoActionBar);
+            run.setup();
+            View root=a.findViewById(android.R.id.content);
+            click(awaitText(root,"Try offline demo"));
+            draw(root,412,850,"order-settings");
+            click(description(root,"Settings"));
+            click(search(dialog(),"Theme  ·  System"));
+            click(search(dialog(),"Light"));
+            click(description(root,"Settings"));
+            click(search(dialog(),"Language  ·  Bahasa Indonesia"));
+            draw(root,412,850,"order-locale");
+            List<TextureView> views=textures(root);
+            connect(views);
+            awaitText(root,"6 / 6 aktif");
+            for(int i=0;i<views.size();i++)
+                ((View)views.get(i).getParent()).setBackground(new android.graphics.drawable.BitmapDrawable(a.getResources(),samples.get(i)));
+            assertTrue(((View)views.get(2).getParent()).performLongClick());
+            draw(root,412,850,"order-id");
+            assertNotNull(description(root,"Dipilih, Garasi, posisi 3"));
+            click(description(root,"Tukar dengan, Gerbang"));
+            draw(root,412,850,"order-id-swap");
+            assertInside(description(root,"Urungkan"),root);
+            draw(root,850,360,"order-id-side");
+            assertInside(description(root,"Urungkan"),root);
+            TextView fraction=search(root,"1 / 2");
+            assertInside(fraction,root);
+            assertTrue(fraction.getTextSize()>=10 && fraction.getLayout().getLineEnd(0)==fraction.length());
+            byte[] png=java.nio.file.Files.readAllBytes(new File(folder,"order-id-side.png").toPath());
+            Bitmap image=BitmapFactory.decodeByteArray(png,0,png.length);
+            int[] centre=middle(fraction);
+            int textPixels=0;
+            for(int y=centre[1]-9;y<centre[1]+9;y++)
+                for(int x=centre[0]-15;x<centre[0]+15;x++)
+                    if(Color.green(image.getPixel(x,y))<110) textPixels++;
+            assertTrue("Page number must have visible ink",textPixels>12);
+            image.recycle();
+            click(search(root,"Simpan"));
+            draw(root,412,850,"order-id-saved");
+            assertNotNull(description((View)views.get(2).getParent(),"Buka kamera, Garasi"));
+            assertTrue(middle(views.get(2))[1]<middle(views.get(0))[1]);
+            assertEquals(6,workers.size());
+            click(description(root,"Jeda, Garasi"));
+            assertEquals(View.VISIBLE,search((View)views.get(2).getParent(),"Dijeda").getVisibility());
+            click(description(root,"Lanjutkan, Garasi"));
+            awaitText(root,"6 / 6 aktif");
+            click(description(root,"Kamera per halaman"));
+            click(search(dialog(),"Atur urutan"));
+            click(description(root,"Pilih, Garasi"));
+            click(description(root,"Daftar"));
+            draw(root,412,850,"order-id-list");
+            assertNotNull(description(root,"Dipilih, Garasi, posisi 1"));
+            a.onBackPressed();
+            draw(root,412,850,"order-id-return");
+            assertNotNull(description(root,"Dipilih, Garasi, posisi 1"));
+            a.onBackPressed();
+            assertFalse(a.editingOrder());
+            click(description(root,"Kamera per halaman"));
+            click(search(dialog(),"1 kamera"));
+            draw(root,412,850,"order-page-one");
+            click(description(root,"Kamera per halaman"));
+            click(search(dialog(),"Atur urutan"));
+            click(description(root,"Pilih, Garasi"));
+            click(description(root,"Halaman berikutnya"));
+            draw(root,412,850,"order-page-two");
+            click(description(root,"Tukar dengan, Ruang tamu"));
+            draw(root,412,850,"order-page-new");
+            assertNotNull(description(root,"Pilih, Garasi, posisi 2"));
+            click(search(root,"Batal"));
+            draw(root,412,850,"order-page-reset");
+            assertNotNull(description(root,"Buka kamera, Garasi"));
+            assertNotNull(search(root,"1 / 8"));
         }
     }
     @Test public void distinguishNumberedCameras() throws Exception {
@@ -506,6 +795,17 @@ public class WallRenderTest {
             draw(root,320,580,"large-type-scrolled");
             assertTrue(!views.get(0).getLocalVisibleRect(new Rect()));
             assertTrue(views.get(5).getLocalVisibleRect(new Rect()));
+            click(description(root,"Cameras per page"));
+            click(search(dialog(),"Arrange cameras"));
+            draw(root,320,580,"order-large-type");
+            assertInside(search(root,"Cancel"),root);
+            assertInside(search(root,"Save"),root);
+            click(description(root,"Choose, Study"));
+            click(description(root,"List"));
+            draw(root,320,580,"order-large-list");
+            assertNotNull(description(root,"Selected, Study"));
+            click(search(root,"Cancel"));
+            assertFalse(run.get().editingOrder());
         } finally { RuntimeEnvironment.setFontScale(1f); }
     }
 }

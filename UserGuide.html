@@ -8,8 +8,7 @@
 :root{color-scheme:dark;--page:#0e1413;--panel:#171f1e;--fg:#e6efec;--sub:#9fb2ac;--accent:#63dfb7;--line:#2e3a37;--tint:#06523f}
 *{box-sizing:border-box}body{margin:0 auto;padding:clamp(18px,4vw,48px);max-width:970px;font:16px/1.62 "Google Sans Flex","Segoe UI",sans-serif;background:var(--page);color:var(--fg)}
 header,nav,.brand,.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:22px;border-bottom:1px solid var(--line)}
-.brand{font-size:25px;letter-spacing:-.6px;font-weight:650}.logo{background:var(--accent);color:var(--page);display:grid;place-items:center;width:36px;height:36px;border-radius:11px}
-.logo:before{content:"";width:15px;height:15px;border:3px solid currentColor;border-radius:7px;background:radial-gradient(circle,currentColor 0 3px,transparent 4px)}
+.brand{font-size:25px;letter-spacing:-.6px;font-weight:650}.logo{background:white;width:36px;height:36px;border-radius:9px}
 nav{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:4px;gap:2px}
 label{padding:6px 14px;color:var(--sub);font-size:14px;font-weight:600;cursor:pointer;border-radius:16px}
 input{position:absolute;clip:rect(0,0,0,0)}#en:checked~header label[for=en],#id:checked~header label[for=id]{color:#96f7d2;background:var(--tint)}
@@ -30,12 +29,20 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 @media print{body{color-scheme:light;--page:white;--fg:black;--sub:#292929;--accent:#065c48;--tint:#e9f6f2;--line:#dadada;--panel:white;font:11pt/1.35 "Google Sans Flex","Segoe UI",sans-serif;padding:0}nav{display:none}h2{break-after:avoid}section,aside,li{break-inside:avoid}}
 </style></head><body>
 <input type="radio" name="language" id="en" checked><input type="radio" name="language" id="id">
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>WinTapo</div>
+<header><div class="brand"><svg class="logo" aria-hidden="true" viewBox="18 18 72 72">
+<g fill="none" stroke-width="7.4" stroke-linecap="round">
+<path stroke="#04ac8c" d="M47 32H43A11 11 0 0 0 32 43V47"/>
+<path stroke="#009bcd" d="M61 32H65A11 11 0 0 1 76 43V47"/>
+<path stroke="#356be9" d="M76 61V65A11 11 0 0 1 65 76H61"/>
+<path stroke="#007d76" d="M47 76H43A11 11 0 0 1 32 65V61"/>
+</g><circle cx="54" cy="54" r="13.5" fill="#103e60"/>
+<path fill="#087f96" d="M41.4 58.85A13.5 13.5 0 0 0 66.6 49.15A14.3 14.3 0 0 1 41.4 58.85Z"/>
+<circle cx="50" cy="50" r="3.5" fill="white"/></svg>WinTapo</div>
 <nav aria-label="Language / Bahasa"><label for="en" lang="en-GB">English</label><label for="id" lang="id">Bahasa Indonesia</label></nav></header>
 <article lang="en-GB">
-<p class="version">WINDOWS X64 PORTABLE &nbsp; / &nbsp; VERSION 0.5.0</p>
+<p class="version">WINDOWS X64 PORTABLE &nbsp; / &nbsp; VERSION 0.6.0</p>
 <h1>View your Tapo cameras on Windows</h1>
-<p class="lead">Extract <b>WinTapo-v0.5.0-Windows-x64-Portable.zip</b> and run <b>WinTapo.exe</b>. You can view online cameras at home or away without opening router ports.</p>
+<p class="lead">Extract <b>WinTapo-v0.6.0-Windows-x64-Portable.zip</b> and run <b>WinTapo.exe</b>. You can view online cameras at home or away without opening router ports.</p>
 <div class="grid">
 <section><h3>Try it without an account</h3>
 <p>Choose <b>Try the offline demo</b> to arrange cameras, pause a stream or save a clip. The demo uses generated footage. Listen and Talk require a live camera.</p></section>
@@ -83,9 +90,9 @@ footer{margin-top:26px;padding-top:16px;font-size:14px;color:var(--sub);border-t
 <footer>WinTapo is an independent viewer that uses an unofficial cloud interface. It does not save passwords or verification codes. Files under <code>%LOCALAPPDATA%\WinTapo\</code> store language, theme, the option to remember pauses and SHA-256 digests for hidden, paused and ordered cameras.</footer>
 </article>
 <article lang="id">
-<p class="version">WINDOWS X64 PORTABEL &nbsp; / &nbsp; VERSI 0.5.0</p>
+<p class="version">WINDOWS X64 PORTABEL &nbsp; / &nbsp; VERSI 0.6.0</p>
 <h1>Pantau kamera Tapo dari laptop Windows</h1>
-<p class="lead">Ekstrak <b>WinTapo-v0.5.0-Windows-x64-Portable.zip</b> lalu buka <b>WinTapo.exe</b>. Kamu bisa memantau kamera yang terhubung ke internet dari rumah maupun saat bepergian tanpa membuka port router.</p>
+<p class="lead">Ekstrak <b>WinTapo-v0.6.0-Windows-x64-Portable.zip</b> lalu buka <b>WinTapo.exe</b>. Kamu bisa memantau kamera yang terhubung ke internet dari rumah maupun saat bepergian tanpa membuka port router.</p>
 <div class="grid">
 <section><h3>Coba tanpa akun</h3>
 <p>Pilih <b>Coba demo offline</b> untuk mengatur kamera, menjeda tayangan, atau menyimpan klip. Demo menggunakan video buatan. Fitur Dengar dan Bicara memerlukan tayangan langsung dari kamera.</p></section>

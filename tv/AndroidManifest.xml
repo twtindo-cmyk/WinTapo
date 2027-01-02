@@ -1,14 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.wintapo.tv"
-    android:versionCode="5" android:versionName="0.5.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.gantech.wintapo.tv"
+    android:versionCode="6" android:versionName="0.6.0">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <application android:label="WinTapo TV" android:icon="@drawable/icon" android:banner="@drawable/banner"
+    <application android:label="WinTapo TV" android:icon="@mipmap/wintapo" android:roundIcon="@mipmap/wintapo" android:banner="@drawable/banner"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true"
         android:hardwareAccelerated="true" android:largeHeap="false">
-        <activity android:name=".MainActivity" android:screenOrientation="landscape" android:exported="true"
+        <activity android:name="io.wintapo.tv.MainActivity" android:screenOrientation="landscape" android:exported="true"
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|orientation|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

@@ -6,15 +6,51 @@ Pilih edisi untuk melihat fitur baru, perubahan dan perbaikan. Tanggal mengikuti
 
 | Version | Windows | Android phones | Android TV |
 |---|---|---|---|
-| 0.5.0 · Local review | [Compact previews and zoom](#windows-v050) | [Unobstructed grid and pinch](#mobile-v050) | [Zoom with a remote](#tv-v050) |
+| 0.6.0 | [New app icon and public zoom release](#windows-v060) | [Arrange cameras and themed icons](#mobile-v060) | [New package and launcher](#tv-v060) |
+| 0.5.0 · Included in 0.6.0 | [Compact previews and zoom](#windows-v050) | [Unobstructed grid and pinch](#mobile-v050) | [Zoom with a remote](#tv-v050) |
 | 0.4.0 | [Hardware labels and fonts](#windows-v040) | [Live grid and Android 9 support](#mobile-v040) | [Camera cards and capture fixes](#tv-v040) |
 | 0.3.0 | [Talk and audio fixes](#windows-v030) | [First phone app](#mobile-v030) | [Recording recovery](#tv-v030) |
 | 0.2.0 | [Grid, themes and capture](#windows-v020) | — | [Remote controls and capture](#tv-v020) |
 | 0.1 series | [First Windows app](#windows-v010) | — | [First TV preview](#tv-v010-alpha1) |
 
+The last public version before 0.6.0 was 0.4.0. Version 0.5.0 was tested locally. Its changes are included in the three 0.6.0 downloads. You can go straight from 0.4.0 to 0.6.0. **TV installs separately** as described below.
+
+## Windows v0.6.0
+
+[v0.6.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/v0.6.0) · 2027-01-02 · [Windows notes](docs/Release.md)
+
+- A blue and teal lens on a white tile identifies WinTapo in File Explorer, the taskbar, the app and the bilingual offline guide. The EXE includes nine icon sizes from 16 to 256 pixels.
+- This is the first public release with [compact previews and digital zoom](#windows-v050). Double-click to zoom, drag a magnified picture to pan and drag the caption to swap two cameras.
+- The portable package remains Windows x64. Extract the whole ZIP. Existing camera order, saved pauses and account settings on this PC remain available.
+
+**Bahasa Indonesia** · Ikon baru berlatar putih. Grid menampilkan gambar sesuai rasio kamera. Klik dua kali untuk zoom, seret gambar untuk menggeser tampilan, atau seret nama untuk menukar posisi.
+
+## Mobile v0.6.0
+
+[mobile-v0.6.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/mobile-v0.6.0) · 2027-01-02 · Preview · [Phone notes](mobile/RELEASE.md)
+
+- Hold an unzoomed preview and drag it onto another camera. Only those two positions change. Release without moving to select, then tap the destination. **Cameras per page → Arrange cameras** offers the same controls without a long press.
+- The numbered grid and **List** share one draft across pages. Use the grip to drag a row, or tap two names. **Undo** reverses a swap, **Cancel** discards the draft and **Save** commits it. The list can show small stills from recently viewed cameras without opening extra streams.
+- A saved order belongs to the account on this phone. The offline demo has its own order. Renames, offline status, refreshes, grid size and rotation no longer move saved cameras. New cameras join at the end. Cameras temporarily missing from a refresh retain a place.
+- Tap a name for hardware details and a picture for playback. Holding the picture previously opened details. Pinch still zooms and dragging a magnified view still pans. Reordering on a page reuses the existing preview streams. A demo camera keeps its scene when it moves.
+- The white adaptive icon includes a monochrome layer for themed icons on compatible Android 13+ launchers. Android 9 and newer ARM64 phones remain supported. Version code 6 keeps `com.gantech.wintapo.mobile` and the previous Mobile signing key.
+- Includes the [compact grid and pinch controls](#mobile-v050) from the local build.
+
+**Bahasa Indonesia** · Tahan pratinjau pada 100%, lalu seret ke kamera tujuan atau ketuk dua kamera di **Atur urutan**. Gunakan **Daftar** untuk berpindah halaman, **Urungkan** untuk membalik satu pertukaran dan **Simpan** untuk mengingat susunan di HP. Ketuk nama untuk membuka detail. Ikon bertema mengikuti wallpaper jika didukung dan diaktifkan di launcher.
+
+## TV v0.6.0
+
+[tv-v0.6.0](https://github.com/twtindo-cmyk/WinTapo/releases/tag/tv-v0.6.0) · 2027-01-02 · Preview · [TV notes](tv/RELEASE.md)
+
+- **New installation.** The application ID changes from `io.wintapo.tv` to `com.gantech.wintapo.tv`. Install alongside the old app, open the new white banner, sign in and check playback. Preferences and sessions stay in the old installation. Copy any app-specific captures out before uninstalling it, especially on Android TV 7–9.
+- The launcher icon and Leanback banner use the same white lens design as the phone and Windows. The TV has its own signing key, version code 6, ARMv7 and ARM64 libraries, and an Android TV 7 minimum. It still opens one SD stream at a time.
+- Includes [remote zoom and pan](#tv-v050) from the local build. The catalogue stays idle until a camera is selected.
+
+**Bahasa Indonesia** · TV memakai package baru. Buka aplikasi berikon putih dan masuk ulang. Sebelum menghapus aplikasi lama, pastikan kamera tampil dan salin rekaman penting dari folder khusus aplikasi. Pilih **Zoom** dengan remote untuk memperbesar gambar.
+
 ## Windows v0.5.0
 
-**Local review build** · 2026-12-28 · [Notes](docs/Release.md)
+**Local build** · 2026-12-28 · [Original notes](https://github.com/twtindo-cmyk/WinTapo/blob/e1d6a14a85748394e927e89d0a88b58a2b82ea97/docs/Release.md)
 
 **Added**
 
@@ -31,7 +67,7 @@ Pilih edisi untuk melihat fitur baru, perubahan dan perbaikan. Tanggal mengikuti
 
 ## Mobile v0.5.0
 
-**Local review build** · 2026-12-28 · [Notes](mobile/RELEASE.md)
+**Local build** · 2026-12-28 · [Original notes](https://github.com/twtindo-cmyk/WinTapo/blob/e1d6a14a85748394e927e89d0a88b58a2b82ea97/mobile/RELEASE.md)
 
 **Added**
 
@@ -47,7 +83,7 @@ Pilih edisi untuk melihat fitur baru, perubahan dan perbaikan. Tanggal mengikuti
 
 ## TV v0.5.0
 
-**Local review build** · 2026-12-28 · [Notes](tv/RELEASE.md)
+**Local build** · 2026-12-28 · [Original notes](https://github.com/twtindo-cmyk/WinTapo/blob/e1d6a14a85748394e927e89d0a88b58a2b82ea97/tv/RELEASE.md)
 
 **Added**
 

@@ -67,8 +67,11 @@ public final class PhoneActivity extends CameraWall {
         // On Android 16 the legacy onBackPressed callback is no longer enough.
         if(Build.VERSION.SDK_INT>=33) {
             if(back==null) back=new BackHandler();
-            back.setDetail(detail);
+            back.setDetail(detail || editingOrder());
         }
+    }
+    @Override protected void orderModeChanged() {
+        if(Build.VERSION.SDK_INT>=33 && back!=null) back.setDetail(offlineDemo || editingOrder());
     }
 
     // Keep framework types introduced in API 30 out of the legacy code path.
